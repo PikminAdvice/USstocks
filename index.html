@@ -132,31 +132,37 @@
             <span class="text-white">AI美股戰情室</span>
           </h1>
           <p class="w-full text-[13px] sm:text-xs text-slate-400 font-mono flex items-center justify-between sm:justify-start gap-2 mt-1.5">
-            <span id="lastSyncTime" class="text-slate-300 truncate">Finnhub 連線中...</span>
+            <span id="lastSyncTime" class="truncate">連線 Finnhub 中...</span>
             <span id="apiStatusPill" class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-blue-500/20 text-blue-300 border border-blue-500/30">SYNC</span>
           </p>
         </div>
       </div>
 
-      <!-- 第二排（桌機右側）：控制群（跳動 + 最新戰況 + 單一排版1~4切換） -->
-      <div class="flex items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t border-[#1E293B]/70 sm:border-t-0 shrink-0">
+      <!-- 第二排（桌機右側）：控制群（跳動 + 交易帳本 + 最新戰況 + 單一排版1~4切換） -->
+      <div class="grid grid-cols-4 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t border-[#1E293B]/70 sm:border-t-0 shrink-0">
         <!-- Finnhub 即時連線跳動開關 -->
-        <label class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#121926] border border-[#1E293B] cursor-pointer hover:border-slate-600 transition text-xs select-none" title="開啟/關閉 Finnhub 真實即時報價串流">
-          <span class="relative flex h-2 w-2">
+        <label class="flex items-center justify-center gap-1 px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-[#121926] border border-[#1E293B] cursor-pointer hover:border-slate-600 transition text-[11px] sm:text-xs select-none" title="開啟/關閉 Finnhub 真實即時報價串流">
+          <span class="relative flex h-2 w-2 shrink-0">
             <span id="livePing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00D084] opacity-75"></span>
             <span id="liveDot" class="relative inline-flex rounded-full h-2 w-2 bg-[#00D084]"></span>
           </span>
           <span class="text-slate-200 font-medium">跳動</span>
-          <input type="checkbox" id="liveStreamToggle" checked onchange="handleLiveToggleChange()" class="accent-[#00D084] w-3.5 h-3.5 cursor-pointer" />
+          <input type="checkbox" id="liveStreamToggle" checked onchange="handleLiveToggleChange()" class="accent-[#00D084] w-3 h-3 sm:w-3.5 sm:h-3.5 cursor-pointer" />
         </label>
 
-        <!-- 最新戰況巡檢按鈕（拉取 Finnhub 最新報價+新聞+GTC健檢+一鍵請AI複評） -->
-        <button onclick="openBattleReportModal()" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/40 active:scale-95">
+        <!-- 個人虛擬交易帳本按鈕（補登/編輯/刪除成交、掛單管理、校準券商） -->
+        <button onclick="openLedgerModal('trade')" class="relative px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 text-[#00D084] border-emerald-500/40 active:scale-95 whitespace-nowrap">
+          交易帳本
+          <span id="pendingNavBadge" class="hidden absolute -top-1.5 -right-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 font-mono text-[9px] font-bold shadow">0</span>
+        </button>
+
+        <!-- 最新戰況巡檢按鈕（拉取 Finnhub 最新報價+新聞+自動更新策略+複製給AI換股） -->
+        <button onclick="openBattleReportModal()" class="px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/40 active:scale-95 whitespace-nowrap">
           最新戰況
         </button>
 
         <!-- 單一排版循環切換按鈕（點擊依序切換 排版1 → 排版2 → 排版3 → 排版4） -->
-        <button id="layoutCycleBtn" onclick="cycleLayout()" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600 hover:bg-blue-500 text-white border-blue-400 shadow-sm active:scale-95">
+        <button id="layoutCycleBtn" onclick="cycleLayout()" class="px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-blue-600 hover:bg-blue-500 text-white border-blue-400 shadow-sm active:scale-95 whitespace-nowrap">
           排版1
         </button>
       </div>
@@ -260,9 +266,14 @@
 
           <!-- 模擬交易歷史日誌 -->
           <div class="bg-[#121926] border border-[#1E293B] rounded-xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-[#1E293B] flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">🧾 模擬帳戶成交日誌</h3>
-              <span id="tradeLogCount" class="text-[11px] font-mono text-slate-400">0 筆交易</span>
+            <div class="px-4 py-3 border-b border-[#1E293B] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">🧾 模擬帳戶成交日誌</h3>
+                <span id="tradeLogCount" class="text-[11px] font-mono text-slate-400">0 筆交易</span>
+              </div>
+              <button onclick="openLedgerModal('history')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[#00D084] border border-emerald-500/35 text-[11px] font-bold transition cursor-pointer">
+                ✏️ 補登 / 編輯 / 刪除
+              </button>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs font-mono">
@@ -272,9 +283,9 @@
                     <th class="py-2 px-3 text-left font-sans">代號</th>
                     <th class="py-2 px-3 text-left font-sans">方向</th>
                     <th class="py-2 px-3 text-right font-sans">股數</th>
-                    <th class="py-2 px-3 text-right font-sans">均價</th>
+                    <th class="py-2 px-3 text-right font-sans">實價</th>
                     <th class="py-2 px-3 text-right font-sans">金額</th>
-                    <th class="py-2 px-3 text-left font-sans">備註 / GTC 後續</th>
+                    <th class="py-2 px-3 text-left font-sans">已實現損益 / 備註</th>
                   </tr>
                 </thead>
                 <tbody id="tradeHistoryBody" class="divide-y divide-[#1E293B]/60">
@@ -348,21 +359,35 @@
     <!-- ======================================================================= -->
     <div id="layoutView2" class="hidden max-w-4xl mx-auto space-y-5">
       <!-- 頂部極簡淨值狀態欄 -->
-      <section class="bg-[#121926] border border-[#1E293B] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-5 flex-wrap">
-          <div>
-            <div class="text-[11px] text-slate-400">帳戶總淨值</div>
-            <div id="l2NetWorth" class="text-2xl font-bold font-mono text-white">$53,830.55</div>
+      <section class="bg-[#121926] border border-[#1E293B] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-4 sm:gap-5 flex-wrap">
+            <div>
+              <div class="text-[11px] text-slate-400">帳戶總淨值</div>
+              <div id="l2NetWorth" class="text-2xl font-bold font-mono text-white">$53,830.55</div>
+            </div>
+            <div class="h-8 w-px bg-[#1E293B] hidden sm:block"></div>
+            <div>
+              <div class="text-[11px] text-slate-400">可用現金 / 掛單後剩餘</div>
+              <div class="flex items-baseline gap-2">
+                <span id="l2Cash" class="text-xl font-bold font-mono text-[#00D084]">$326.03</span>
+                <span id="l2FreeCash" class="text-xs font-mono text-slate-400">(可再掛 $326.03)</span>
+              </div>
+            </div>
+            <div class="h-8 w-px bg-[#1E293B] hidden sm:block"></div>
+            <div>
+              <div class="text-[11px] text-slate-400">累計已實現損益</div>
+              <div id="l2RealizedPnl" class="text-base font-bold font-mono text-slate-200">$0.00</div>
+            </div>
           </div>
-          <div class="h-8 w-px bg-[#1E293B] hidden sm:block"></div>
-          <div>
-            <div class="text-[11px] text-slate-400">可用真實現金 (無融資)</div>
-            <div id="l2Cash" class="text-xl font-bold font-mono text-[#00D084]">$326.03</div>
-          </div>
+          <span id="l2PhaseBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            🔥 階段一：優先減碼鎖利釋出現金
+          </span>
         </div>
-        <span id="l2PhaseBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-          🔥 階段一：優先減碼鎖利釋出現金
-        </span>
+        <!-- 進行中的 90 天 GTC 掛單快覽條 -->
+        <div id="l2PendingBar" class="hidden pt-2.5 border-t border-[#1E293B] space-y-2">
+          <!-- JS 動態渲染已掛單等待成交清單 -->
+        </div>
       </section>
 
       <!-- 核心焦點大卡：STEP 1 最優先執行指令 -->
@@ -370,13 +395,13 @@
         <!-- 由 renderLayout2() 動態填入 -->
       </section>
 
-      <!-- 現金解鎖後的後續排隊指令佇列 -->
+      <!-- 後續掛單佇列（明確標示：需等前單成交 vs. 可同時並行掛出） -->
       <section class="space-y-3">
-        <div class="flex items-center justify-between px-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <span>📋</span> 後續 90 天 GTC 波段掛單佇列與風控觀察
+            <span>📋</span> 後續 90 天 GTC 波段掛單佇列（明確區分排隊／並行）
           </h3>
-          <span class="text-[11px] text-slate-400">依優先順序排列</span>
+          <span id="l2ParallelHint" class="text-[11px] text-slate-400">依資金狀態自動判斷可否同時掛單</span>
         </div>
         <div id="l2QueueList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <!-- 由 renderLayout2() 動態填入 -->
@@ -590,13 +615,16 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-          <button id="alertQuickExecuteBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer">
-            ✅ 我已在券商下單，一鍵同步模擬帳本
+          <button id="alertPendingBtn" class="flex-1 py-2.5 px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-bold text-xs transition cursor-pointer">
+            📌 我已掛單（等待成交中）
           </button>
-          <button onclick="closeAlertModal()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs transition cursor-pointer">
-            稍後再說（靜音此訊號 5 分鐘）
+          <button id="alertQuickExecuteBtn" class="flex-1 py-2.5 px-3.5 rounded-xl bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+            ✅ 已實際成交（填實價）
           </button>
         </div>
+        <button onclick="closeAlertModal()" class="w-full py-2 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 font-medium text-xs transition cursor-pointer">
+          稍後再說（靜音此訊號 5 分鐘）
+        </button>
       </div>
     </div>
   </div>
@@ -710,6 +738,161 @@
     </div>
   </div>
 
+  <!-- 個人虛擬交易帳本彈窗（登錄真實成交價、掛單等待中管理、補登/編輯/刪除紀錄、一鍵校準券商） -->
+  <div id="ledgerModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center pwa-modal-overlay">
+    <div class="bg-[#121926] border border-emerald-500/45 rounded-2xl max-w-2xl w-full max-h-full flex flex-col shadow-2xl overflow-hidden">
+      <!-- 標頭 -->
+      <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-emerald-500/20 via-[#162033] to-[#121926] border-b border-[#1E293B] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span>📒</span> 個人虛擬交易帳本與掛單管理
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">輸入券商實際成交價與股數，補登／修改／刪除紀錄皆會自動精算資產</p>
+        </div>
+        <button onclick="closeLedgerModal()" class="text-slate-400 hover:text-white text-lg px-2 shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <!-- 帳本 KPI 快覽條 -->
+      <div class="px-4 sm:px-5 py-2.5 bg-[#0B0F17] border-b border-[#1E293B] grid grid-cols-3 gap-2 font-mono text-center shrink-0">
+        <div>
+          <div class="text-[10px] text-slate-400 font-sans">可用現金 / 掛單預留</div>
+          <div id="ledgerKpiCash" class="text-xs sm:text-sm font-bold text-[#00D084] mt-0.5">$326.03</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-sans">掛單等待成交中</div>
+          <div id="ledgerKpiPending" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">0 筆</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-sans">累計已實現損益</div>
+          <div id="ledgerKpiRealized" class="text-xs sm:text-sm font-bold text-white mt-0.5">$0.00</div>
+        </div>
+      </div>
+
+      <!-- 三大功能分頁籤 -->
+      <div class="px-4 sm:px-5 pt-3 pb-2 bg-[#121926] border-b border-[#1E293B] grid grid-cols-3 gap-2 text-xs shrink-0">
+        <button id="ledgerTabBtn-trade" onclick="switchLedgerTab('trade')" class="py-2 rounded-xl font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-400">
+          ✍️ 登錄成交 / 掛單
+        </button>
+        <button id="ledgerTabBtn-history" onclick="switchLedgerTab('history')" class="py-2 rounded-xl font-bold border transition cursor-pointer bg-[#0B0F17] text-slate-300 border-[#1E293B] hover:border-slate-500">
+          🧾 交易紀錄管理
+        </button>
+        <button id="ledgerTabBtn-calibrate" onclick="switchLedgerTab('calibrate')" class="py-2 rounded-xl font-bold border transition cursor-pointer bg-[#0B0F17] text-slate-300 border-[#1E293B] hover:border-slate-500">
+          🎯 校準券商現況
+        </button>
+      </div>
+
+      <!-- 主內容捲動區 -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 text-xs space-y-4">
+        <!-- 分頁 1：進行中掛單 + 真實成交登錄/編輯表單 -->
+        <div id="ledgerPane-trade" class="space-y-4">
+          <!-- 進行中的 90 天 GTC 掛單 -->
+          <div class="bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-[#1E293B] pb-2">
+              <span class="font-bold text-amber-300">⏳ 進行中的 90 天 GTC 掛單（等待成交中）</span>
+              <span id="ledgerPendingReservedNote" class="text-[11px] font-mono text-slate-400">預留現金 $0.00</span>
+            </div>
+            <div id="ledgerPendingList" class="space-y-2">
+              <!-- JS 動態渲染 -->
+            </div>
+          </div>
+
+          <!-- 真實成交登錄 / 補登 / 編輯表單 -->
+          <div class="bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between border-b border-[#1E293B] pb-2">
+              <span id="ledgerFormTitle" class="font-bold text-white">✍️ 登錄實際成交（可自由修改實價與補登日期）</span>
+              <button type="button" id="ledgerCancelEditBtn" onclick="resetLedgerForm()" class="hidden text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer">
+                取消編輯
+              </button>
+            </div>
+            <form onsubmit="handleLedgerFormSubmit(event)" class="space-y-3">
+              <input type="hidden" id="ledgerEditId" value="" />
+              <input type="hidden" id="ledgerPendingRefId" value="" />
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-slate-400 mb-1">標的代號</label>
+                  <select id="ledgerTicker" onchange="onLedgerTickerChange()" class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white font-mono focus:outline-none focus:border-emerald-500"></select>
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">買賣方向</label>
+                  <select id="ledgerSide" onchange="updateLedgerFormPreview()" class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                    <option value="SELL">賣出 (Sell / 釋出現金)</option>
+                    <option value="BUY">買進 (Buy / 僅限現金)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-slate-400 mb-1">實際成交股數</label>
+                  <input type="number" step="0.00001" id="ledgerShares" oninput="updateLedgerFormPreview()" required placeholder="例如: 33" class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white font-mono focus:outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">實際成交均價 ($)</label>
+                  <input type="number" step="0.01" id="ledgerPrice" oninput="updateLedgerFormPreview()" required placeholder="例如: 761.00" class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white font-mono focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-slate-400 mb-1">成交日期時間（補登可回調）</label>
+                  <input type="datetime-local" id="ledgerDateTime" required class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white font-mono focus:outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">備註（選填）</label>
+                  <input type="text" id="ledgerNote" placeholder="例如: 實際賣在 761 元" class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <div id="ledgerFormPreview" class="p-2.5 rounded-lg bg-[#121926] border border-[#1E293B] text-[11px] font-mono text-slate-300 space-y-1">
+                <!-- JS 動態試算 -->
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="submit" id="ledgerSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                  ✅ 儲存實際成交並重算資產
+                </button>
+                <button type="button" onclick="saveFormAsPendingOrder()" id="ledgerSavePendingBtn" class="py-2.5 px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-xs transition cursor-pointer">
+                  📌 改存為「掛單等待中」
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 分頁 2：交易紀錄完整管理（編輯 / 刪除自動重算） -->
+        <div id="ledgerPane-history" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">修改或刪除任一筆紀錄，系統將從基準點重新精算現金、均價與損益。</span>
+            <button onclick="switchLedgerTab('trade'); resetLedgerForm();" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-600/20 text-blue-300 border border-blue-500/30 font-bold text-[11px] cursor-pointer">
+              ＋ 補登一筆
+            </button>
+          </div>
+          <div id="ledgerHistoryCards" class="space-y-2.5">
+            <!-- JS 動態渲染 -->
+          </div>
+        </div>
+
+        <!-- 分頁 3：一鍵校準券商現況 -->
+        <div id="ledgerPane-calibrate" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-200 leading-relaxed">
+            💡 如果你在券商 App 做了多筆零星交易懶得逐筆補登，直接照券商目前畫面輸入<strong>真實可用現金</strong>與<strong>各股目前持股與均價</strong>，即可一鍵校準基準（既有交易日誌會保留作參考，後續新交易將從此校準點起算）。
+          </div>
+          <form onsubmit="handleCalibrationSubmit(event)" class="space-y-3 bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3.5">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">券商目前可用真實現金（不含融資額度）($)</label>
+              <input type="number" step="0.01" id="calCashInput" required class="w-full bg-[#121926] border border-[#1E293B] rounded-lg px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-blue-500" />
+            </div>
+            <div class="space-y-2">
+              <div class="text-slate-400 font-bold">各觀察標的目前持倉股數與均價：</div>
+              <div id="calPositionsList" class="space-y-2">
+                <!-- JS 動態產生 -->
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer">
+              🎯 套用券商現況為最新校準基準
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 0. 自動偵測 iOS 主畫面全螢幕模式並強制套用頂部黑霧淨空修正
@@ -737,6 +920,16 @@
       selectedTicker: 'MU',
       chartTicker: 'MU',
       tvInterval: 'D',
+      strategyUpdatedAt: '2026-12-12 05:30',
+      baseline: {
+        cash: 326.03,
+        calibratedAt: '初始截圖基準 (12/08)',
+        positions: {
+          MU: { shares: 65.00457, avgCost: 759.5466 },
+          SPCX: { shares: 30, avgCost: 183.00 }
+        }
+      },
+      pendingOrders: [],
       tradeHistory: [],
       lastAlertTimestamp: {},
       stocks: [
@@ -928,19 +1121,102 @@
           };
         });
 
-        return {
+        const merged = {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
           finnhubApiKey: parsed.finnhubApiKey || DEFAULT_FINNHUB_KEY,
           chartTicker: parsed.chartTicker || parsed.stocks[0].ticker,
           tvInterval: parsed.tvInterval || 'D',
           lastAlertTimestamp: parsed.lastAlertTimestamp || {},
+          pendingOrders: Array.isArray(parsed.pendingOrders) ? parsed.pendingOrders : [],
           tradeHistory: Array.isArray(parsed.tradeHistory) ? parsed.tradeHistory : []
         };
+
+        // 向下相容舊版狀態：若無 baseline 則自動建立基準快照
+        if (!merged.baseline || !merged.baseline.positions) {
+          if (merged.tradeHistory.length === 0) {
+            const posMap = {};
+            merged.stocks.forEach(s => {
+              if (s.shares > 0) posMap[s.ticker] = { shares: Number(s.shares), avgCost: Number(s.avgCost) || Number(s.price) };
+            });
+            merged.baseline = { cash: Number(merged.cash) || 0, calibratedAt: '自動遷移基準', positions: posMap };
+          } else {
+            merged.baseline = JSON.parse(JSON.stringify(DEFAULT_STATE.baseline));
+          }
+        }
+
+        // 補齊每筆交易的 id 與 timestamp 供編輯/刪除重算使用
+        merged.tradeHistory = merged.tradeHistory.map((t, idx) => ({
+          ...t,
+          id: t.id || `legacy_${Date.now()}_${idx}`,
+          timestamp: t.timestamp || (Date.now() - (merged.tradeHistory.length - idx) * 60000),
+          activeSinceCalibration: t.activeSinceCalibration !== false
+        }));
+
+        recalculatePortfolioFromLedger(merged);
+        return merged;
       } catch (err) {
         console.warn('讀取本機狀態失敗，改用預設基準數據：', err);
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
+    }
+
+    // 依基準快照與所有有效成交紀錄，按時間先後完整重算現金、持倉股數、均價與累計已實現損益
+    function recalculatePortfolioFromLedger(targetState = appState) {
+      if (!targetState || !targetState.baseline) return;
+      let cash = Number(targetState.baseline.cash) || 0;
+      const posMap = {};
+      Object.entries(targetState.baseline.positions || {}).forEach(([tk, p]) => {
+        posMap[tk] = { shares: Number(p.shares) || 0, avgCost: Number(p.avgCost) || 0 };
+      });
+
+      const activeTrades = (targetState.tradeHistory || [])
+        .filter(t => t.activeSinceCalibration !== false)
+        .slice()
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      let totalRealized = 0;
+      const pnlById = {};
+
+      activeTrades.forEach(t => {
+        const tk = t.ticker;
+        if (!posMap[tk]) posMap[tk] = { shares: 0, avgCost: 0 };
+        const qty = Number(t.shares) || 0;
+        const px = Number(t.price) || 0;
+        const amt = qty * px;
+
+        if (t.side === 'BUY') {
+          const newCost = (posMap[tk].shares * posMap[tk].avgCost) + amt;
+          posMap[tk].shares = Number((posMap[tk].shares + qty).toFixed(5));
+          posMap[tk].avgCost = posMap[tk].shares > 0 ? Number((newCost / posMap[tk].shares).toFixed(4)) : px;
+          cash = Number((cash - amt).toFixed(2));
+          pnlById[t.id] = null;
+        } else {
+          const sellQty = Math.min(qty, posMap[tk].shares);
+          const realized = (px - posMap[tk].avgCost) * sellQty;
+          totalRealized += realized;
+          pnlById[t.id] = Number(realized.toFixed(2));
+          posMap[tk].shares = Number(Math.max(0, posMap[tk].shares - qty).toFixed(5));
+          if (posMap[tk].shares < 0.0001) {
+            posMap[tk].shares = 0;
+            posMap[tk].avgCost = 0;
+          }
+          cash = Number((cash + amt).toFixed(2));
+        }
+      });
+
+      targetState.cash = Number(cash.toFixed(2));
+      targetState.totalRealizedPnl = Number(totalRealized.toFixed(2));
+      targetState.stocks.forEach(s => {
+        const p = posMap[s.ticker] || { shares: 0, avgCost: 0 };
+        s.shares = p.shares;
+        s.avgCost = p.avgCost;
+      });
+      targetState.tradeHistory.forEach(t => {
+        if (t.activeSinceCalibration !== false && Object.prototype.hasOwnProperty.call(pnlById, t.id)) {
+          t.realizedPnl = pnlById[t.id];
+        }
+      });
     }
 
     let appState = loadState();
@@ -952,83 +1228,92 @@
     let l4ExpandedTickers = {};
     let toastTimer = null;
     let lastLoadedTvKey = '';
+    let activeLedgerTab = 'trade';
 
     // =========================================================================
-    // 2. 格式化與通用工具函式
+    // 2. 通用格式化、評分、通知橫幅與投資組合指標引擎
     // =========================================================================
     function fmtUSD(val) {
-      const n = Number(val) || 0;
-      const sign = n < 0 ? '-' : '';
-      return `${sign}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const num = Number(val) || 0;
+      const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return num < 0 ? `-$${abs}` : `$${abs}`;
     }
 
     function fmtSignedUSD(val) {
-      const n = Number(val) || 0;
-      const sign = n > 0 ? '+' : (n < 0 ? '-' : '');
-      return `${sign}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const num = Number(val) || 0;
+      const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (num > 0) return `+$${abs}`;
+      if (num < 0) return `-$${abs}`;
+      return '$0.00';
     }
 
     function fmtPct(val) {
-      const n = Number(val) || 0;
-      const sign = n > 0 ? '+' : '';
-      return `${sign}${n.toFixed(2)}%`;
+      const num = Number(val) || 0;
+      return `${num > 0 ? '+' : ''}${num.toFixed(2)}%`;
     }
 
     function calcCompositeScore(stock) {
-      const sc = stock.scores || {};
-      const vals = [sc.fundamentals, sc.valuation, sc.moat, sc.earnings, sc.technicals, sc.macro]
-        .map(v => Number(v) || 75);
+      const sc = stock && stock.scores ? stock.scores : {};
+      const vals = [
+        Number(sc.fundamentals) || 80,
+        Number(sc.valuation) || 80,
+        Number(sc.moat) || 80,
+        Number(sc.earnings) || 80,
+        Number(sc.technicals) || 80,
+        Number(sc.macro) || 80
+      ];
       return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
     }
 
     function getBadgeClasses(color) {
       const map = {
-        amber: 'bg-amber-500/15 text-amber-300 border border-amber-500/35',
-        emerald: 'bg-emerald-500/15 text-[#00D084] border border-emerald-500/35',
-        blue: 'bg-blue-500/15 text-blue-300 border border-blue-500/35',
-        rose: 'bg-rose-500/15 text-[#FF4D4F] border border-rose-500/35'
+        amber: 'bg-amber-500/20 text-amber-300 border border-amber-500/35',
+        emerald: 'bg-emerald-500/20 text-[#00D084] border border-emerald-500/35',
+        blue: 'bg-blue-500/20 text-blue-300 border border-blue-500/35',
+        rose: 'bg-rose-500/20 text-[#FF4D4F] border border-rose-500/35'
       };
-      return map[color] || map.blue;
+      return map[color] || 'bg-slate-800 text-slate-300 border border-slate-700';
     }
 
-    function showToast(msg, type = 'info') {
+    function showToast(message, type = 'info') {
       const banner = document.getElementById('toastBanner');
       const icon = document.getElementById('toastIcon');
-      const text = document.getElementById('toastMessage');
-      if (!banner || !text) return;
+      const msg = document.getElementById('toastMessage');
+      if (!banner || !msg) return;
 
-      const icons = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '❌' };
-      const borders = {
-        info: 'border-blue-500/50',
-        success: 'border-emerald-500/50',
-        warn: 'border-amber-500/50',
-        error: 'border-rose-500/50'
+      const iconMap = { success: '✅', warn: '⚠️', error: '⛔', info: 'ℹ️' };
+      const borderMap = {
+        success: 'border-emerald-500/60',
+        warn: 'border-amber-500/60',
+        error: 'border-rose-500/60',
+        info: 'border-blue-500/50'
       };
-      icon.textContent = icons[type] || 'ℹ️';
-      text.textContent = msg;
-      banner.className = `fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md bg-[#121926] border ${borders[type] || borders.info} rounded-xl shadow-2xl p-4 flex items-start gap-3 transition-all`;
-      banner.classList.remove('hidden');
+
+      if (icon) icon.textContent = iconMap[type] || 'ℹ️';
+      msg.textContent = message;
+      banner.className = `fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md bg-[#121926] border ${borderMap[type] || borderMap.info} rounded-xl shadow-2xl p-4 flex items-start gap-3 transition-all`;
 
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => hideToast(), 4200);
+      toastTimer = setTimeout(hideToast, 4500);
     }
 
     function hideToast() {
-      const banner = document.getElementById('toastBanner');
-      if (banner) banner.classList.add('hidden');
+      document.getElementById('toastBanner')?.classList.add('hidden');
     }
 
     function computePortfolioMetrics() {
       let holdingsValue = 0;
       let totalCost = 0;
       let maxStockVal = 0;
-      let maxStockTicker = '無持倉';
+      let maxStockTicker = appState.stocks[0] ? appState.stocks[0].ticker : '—';
 
       appState.stocks.forEach(s => {
-        const val = (Number(s.shares) || 0) * (Number(s.price) || 0);
-        const cost = (Number(s.shares) || 0) * (Number(s.avgCost) || 0);
+        const shares = Number(s.shares) || 0;
+        const price = Number(s.price) || 0;
+        const avgCost = Number(s.avgCost) || 0;
+        const val = shares * price;
         holdingsValue += val;
-        totalCost += cost;
+        totalCost += shares * avgCost;
         if (val > maxStockVal) {
           maxStockVal = val;
           maxStockTicker = s.ticker;
@@ -1052,6 +1337,7 @@
         netWorth,
         unrealizedPnl,
         unrealizedPct,
+        realizedPnl: Number(appState.totalRealizedPnl) || 0,
         vsInitial,
         vsInitialPct,
         holdingsPct,
@@ -1061,58 +1347,259 @@
       };
     }
 
-    // 判斷當前最優先執行的核心動作
-    function getTopPriorityPlan() {
+    // 計算「已掛單（等待成交中）」佔用資金與各股掛單映射
+    function getPendingStats() {
+      const list = Array.isArray(appState.pendingOrders) ? appState.pendingOrders : [];
+      let reservedBuyCash = 0;
+      const byTicker = {};
+      list.forEach(o => {
+        if (o.side === 'BUY') reservedBuyCash += (Number(o.shares) || 0) * (Number(o.limitPrice) || 0);
+        if (!byTicker[o.ticker]) byTicker[o.ticker] = [];
+        byTicker[o.ticker].push(o);
+      });
+      const freeCashForNewOrders = Math.max(0, Number((appState.cash - reservedBuyCash).toFixed(2)));
+      return {
+        list,
+        reservedBuyCash: Number(reservedBuyCash.toFixed(2)),
+        freeCashForNewOrders,
+        byTicker
+      };
+    }
+
+    // 動態即時替換策略引擎：按「最新戰況」或持倉改變時，自動以最新真實報價替換過時的操作指示
+    function autoRefreshDynamicStrategy() {
+      appState.stocks.forEach(s => {
+        const px = Number(s.price) || 0;
+        if (px <= 0) return;
+
+        // 1. MU 若已完成減碼（持股 < 40 股），立即替換為剩餘倉位看財報/高拋低吸指令
+        if (s.ticker === 'MU') {
+          if (s.shares >= 40) {
+            const dynamicSell = Number(Math.max(759.00, px >= 759 ? px : 759.00).toFixed(2));
+            s.sellTrigger = dynamicSell;
+            s.suggestedSide = 'SELL';
+            s.suggestedShares = Math.min(33, Math.floor(s.shares / 2));
+            s.rating = '優先減碼鎖利';
+            s.ratingColor = 'amber';
+            s.gtcInstruction = `立即掛 90 天 GTC 限價賣出 ${s.suggestedShares} 股 @ $${dynamicSell.toFixed(2)}，無痛回收 ~${fmtUSD(s.suggestedShares * dynamicSell)} 真實現金降低單股集中度；剩餘 ${(s.shares - s.suggestedShares).toFixed(1)} 股參與 12/17 財報，停利看 $815.00，跌破 $698.00 防守。`;
+          } else if (s.shares > 0) {
+            const targetTp = Number(Math.max(815.00, px * 1.075).toFixed(2));
+            const targetBuy = Number((px * 0.94).toFixed(2));
+            s.sellTrigger = targetTp;
+            s.buyTrigger = targetBuy;
+            s.suggestedSide = 'SELL';
+            s.suggestedShares = Math.max(1, Math.floor(s.shares / 2));
+            s.rating = '續抱看財報波段';
+            s.ratingColor = 'blue';
+            s.gtcInstruction = `已解除單股過集中風險！剩餘 ${s.shares.toFixed(1)} 股續抱看財報行情，可先掛 90 天 GTC 限價賣出 ${s.suggestedShares} 股 @ $${targetTp.toFixed(2)} 鎖利，防守停損 $${s.stopLoss.toFixed(2)}。`;
+          }
+          return;
+        }
+
+        // 2. 其他非暫緩觀察股：若現價大幅偏離舊買點 (>10% 或已突破舊停利價)，直接自動替換為最新有效區間
+        if (s.ratingColor !== 'rose') {
+          const buyGapPct = ((px - s.buyTrigger) / px) * 100;
+          if (buyGapPct > 10 || px > s.sellTrigger * 1.03) {
+            const pullbackPct = Math.min(0.055, Math.max(0.03, (s.atrPct || 4) / 100));
+            const newBuy = Number((px * (1 - pullbackPct)).toFixed(2));
+            const tpPct = (s.takeProfitAfterBuyPct || 6) / 100;
+            const newSell = Number((newBuy * (1 + tpPct)).toFixed(2));
+            const newStop = Number((newBuy * 0.945).toFixed(2));
+            s.buyTrigger = newBuy;
+            s.sellTrigger = newSell;
+            s.stopLoss = newStop;
+            s.suggestedShares = Math.max(1, Math.floor(7400 / Math.max(newBuy, 1)));
+            s.gtcInstruction = `【已依最新市價 $${px.toFixed(2)} 自動更新】嚴禁追高，掛 90 天 GTC 限價買進 ${s.suggestedShares} 股 @ $${newBuy.toFixed(2)}（回測支撐承接），成交後補掛 +${(tpPct * 100).toFixed(0)}% 停利 @ $${newSell.toFixed(2)}，跌破 $${newStop.toFixed(2)} 防守。`;
+          } else if (s.shares > 0 && s.ticker !== 'SPCX') {
+            const tpTarget = Number((s.avgCost * (1 + (s.takeProfitAfterBuyPct || 6) / 100)).toFixed(2));
+            s.sellTrigger = Math.max(s.sellTrigger, tpTarget);
+            s.suggestedSide = 'SELL';
+            s.suggestedShares = Math.floor(s.shares) || s.shares;
+            s.gtcInstruction = `目前已持有 ${s.shares.toFixed(1)} 股（均價 $${s.avgCost.toFixed(2)}），請立即掛 90 天 GTC 自動停利賣單 @ $${s.sellTrigger.toFixed(2)}（+${s.takeProfitAfterBuyPct || 6}%），跌破 $${s.stopLoss.toFixed(2)} 防守。`;
+          }
+        }
+      });
+
+      appState.strategyUpdatedAt = new Date().toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    // 建構帶有「排隊 vs. 可同時並行掛出」與「掛單等待成交」狀態的完整執行佇列
+    function getActionQueue() {
       const m = computePortfolioMetrics();
+      const pending = getPendingStats();
       const mu = appState.stocks.find(s => s.ticker === 'MU');
-      if (mu && mu.shares >= 40) {
-        return {
-          phaseText: '🔥 階段一：優先減碼鎖利釋出現金',
-          badge: '此刻最優先',
+      const muNeedsTrim = !!(mu && mu.shares >= 40);
+      const muPendingSell = (pending.byTicker['MU'] || []).find(o => o.side === 'SELL');
+
+      const queue = [];
+
+      // 若 MU 仍需減碼，STEP 1 固定為 MU 賣出解鎖現金
+      if (muNeedsTrim) {
+        const sellPx = mu.sellTrigger || 759.00;
+        const sellQty = mu.suggestedShares || 33;
+        const estAmt = sellQty * sellPx;
+        const isHit = mu.price >= sellPx;
+        queue.push({
+          stepNum: 1,
+          stock: mu,
           ticker: 'MU',
           side: 'SELL',
-          shares: 33,
-          price: mu.sellTrigger || 759.00,
-          estAmount: 33 * (mu.sellTrigger || 759.00),
-          title: `限價賣出 MU 33 股 @ $${(mu.sellTrigger || 759.00).toFixed(2)}（90天 GTC）`,
-          summary: `MU 單股佔比達 ${m.maxSinglePct.toFixed(1)}%，先無痛減半回收約 ${fmtUSD(33 * (mu.sellTrigger || 759.00))} 真實現金，降低 12/17 財報波動風險並啟動多股波段。`,
+          shares: sellQty,
+          price: sellPx,
+          estAmount: estAmt,
+          pendingOrder: muPendingSell || null,
+          isLocked: false,
+          isParallel: false,
+          execModeTag: muPendingSell
+            ? (isHit ? '🔔 已掛單且現價已觸及！請確認成交' : '⏳ 已掛單等待成交中（勿重複下單）')
+            : '🔴 必須先執行・賣出成交才解鎖現金',
+          execModeTone: muPendingSell ? (isHit ? 'emerald' : 'blue') : 'amber',
+          badge: muPendingSell ? '已掛單等待中' : '此刻最優先',
+          title: `限價賣出 MU ${sellQty} 股 @ $${sellPx.toFixed(2)}（90天 GTC）`,
+          summary: muPendingSell
+            ? `你已登記掛出賣單（${muPendingSell.shares} 股 @ $${muPendingSell.limitPrice.toFixed(2)}）。請等待這筆賣單成交釋出約 ${fmtUSD(estAmt)} 現金後，再一次掛出下方的多檔買單。`
+            : `MU 單股佔比達 ${m.maxSinglePct.toFixed(1)}%，必須先執行此賣單回收約 ${fmtUSD(estAmt)} 真實現金，才能啟動下方多檔波段買單（嚴守 100% 現金無融資）。`,
           steps: [
             `打開券商 App → 選擇 MU（美光科技）→ 點擊「賣出 (Sell)」。`,
-            `委託類別選「限價單 (Limit)」，股數填 33 股，價格填 $${(mu.sellTrigger || 759.00).toFixed(2)}。`,
-            `有效期限 (Time in Force) 設為「90 天有效 (GTC)」，送出委託。`,
-            `剩餘 ${(mu.shares - 33).toFixed(2)} 股留倉參與 12/17 財報，停利看 $815.00，跌破 $698.00 防守。`
+            `委託類別選「限價單 (Limit)」，股數填 ${sellQty} 股，價格填 $${sellPx.toFixed(2)}。`,
+            `有效期限選「90 天有效 (GTC)」，掛完後點下方「📌 我已掛單（等待成交中）」記錄狀態。`,
+            `成交後點「✅ 已實際成交」填入真實成交價（如 $761），系統將立即解鎖下方可同時掛出的買單！`
           ]
-        };
+        });
       }
 
-      // 若 MU 已完成減碼且有可用現金，優先尋找評分最高且未滿倉的買進標的
-      const candidates = appState.stocks
-        .filter(s => s.ratingColor !== 'rose' && s.suggestedSide === 'BUY')
-        .sort((a, b) => calcCompositeScore(b) - calcCompositeScore(a));
-      const pick = candidates[0] || appState.stocks[0];
-      const affordableShares = Math.min(
-        pick.suggestedShares || 20,
-        Math.floor((m.cash * 0.95) / Math.max(pick.buyTrigger || pick.price, 1))
-      );
-      const buyShares = affordableShares > 0 ? affordableShares : (pick.suggestedShares || 10);
-      const tpPrice = Number(((pick.buyTrigger || pick.price) * (1 + (pick.takeProfitAfterBuyPct || 6) / 100)).toFixed(2));
+      // 整理其餘標的（若無 MU 減碼阻擋，依自由現金判斷哪些買單可「同時掛出」）
+      const others = appState.stocks
+        .filter(s => !(muNeedsTrim && s.ticker === 'MU'))
+        .slice()
+        .sort((a, b) => {
+          if (a.ratingColor === 'rose' && b.ratingColor !== 'rose') return 1;
+          if (b.ratingColor === 'rose' && a.ratingColor !== 'rose') return -1;
+          return calcCompositeScore(b) - calcCompositeScore(a);
+        });
+
+      let simulatedFreeCash = pending.freeCashForNewOrders;
+
+      others.forEach(s => {
+        const pOrders = pending.byTicker[s.ticker] || [];
+        const isHoldOff = s.ratingColor === 'rose';
+        const isSellMode = (s.shares > 0 && s.suggestedSide === 'SELL');
+        const side = isSellMode ? 'SELL' : 'BUY';
+        const targetPrice = isSellMode ? s.sellTrigger : s.buyTrigger;
+        const targetShares = isSellMode
+          ? Math.min(s.suggestedShares || Math.floor(s.shares), Math.floor(s.shares) || s.shares)
+          : (s.suggestedShares || 20);
+        const estAmt = targetShares * targetPrice;
+        const matchedPending = pOrders.find(o => o.side === side) || pOrders[0] || null;
+        const isPendingHit = matchedPending && (
+          (matchedPending.side === 'BUY' && s.price <= matchedPending.limitPrice) ||
+          (matchedPending.side === 'SELL' && s.price >= matchedPending.limitPrice)
+        );
+
+        let isLocked = false;
+        let isParallel = false;
+        let execModeTag = '';
+        let execModeTone = 'slate';
+
+        if (isHoldOff) {
+          isLocked = true;
+          execModeTag = '⛔ 暫緩觀望・目前不掛單';
+          execModeTone = 'rose';
+        } else if (matchedPending) {
+          execModeTag = isPendingHit
+            ? '🔔 已掛單且現價已觸及！請核對券商成交'
+            : `⏳ 已掛${matchedPending.side === 'BUY' ? '買' : '賣'}單等待成交中（$${matchedPending.limitPrice.toFixed(2)}）`;
+          execModeTone = isPendingHit ? 'emerald' : 'blue';
+        } else if (side === 'SELL') {
+          isParallel = true;
+          execModeTag = '⚡ 可立即同時掛出（90天 GTC 停利單）';
+          execModeTone = 'amber';
+        } else if (muNeedsTrim) {
+          isLocked = true;
+          execModeTag = '🔒 排隊等待・需等 STEP 1 賣出 MU 成交後再一起掛';
+          execModeTone = 'slate';
+        } else if (simulatedFreeCash >= estAmt) {
+          isParallel = true;
+          simulatedFreeCash = Number((simulatedFreeCash - estAmt).toFixed(2));
+          execModeTag = '⚡ 可與其他買單「同時掛出」（免等前單成交）';
+          execModeTone = 'emerald';
+        } else if (simulatedFreeCash >= targetPrice) {
+          const adjShares = Math.floor(simulatedFreeCash / targetPrice);
+          isParallel = true;
+          simulatedFreeCash = Number((simulatedFreeCash - adjShares * targetPrice).toFixed(2));
+          execModeTag = `⚡ 現金可同時掛 ${adjShares} 股（或等他單釋出資金）`;
+          execModeTone = 'emerald';
+        } else {
+          isLocked = true;
+          execModeTag = '💰 可用現金已被前面掛單預留・待資金回流後掛單';
+          execModeTone = 'slate';
+        }
+
+        const tpPrice = Number((s.buyTrigger * (1 + (s.takeProfitAfterBuyPct || 6) / 100)).toFixed(2));
+
+        queue.push({
+          stepNum: queue.length + 1,
+          stock: s,
+          ticker: s.ticker,
+          side,
+          shares: targetShares,
+          price: targetPrice,
+          estAmount: estAmt,
+          pendingOrder: matchedPending,
+          isLocked,
+          isParallel,
+          execModeTag,
+          execModeTone,
+          badge: matchedPending ? '已掛單等待中' : (isParallel ? '可同時並行掛出' : (isHoldOff ? '暫緩觀察' : '排隊等待現金')),
+          title: isHoldOff
+            ? `${s.ticker}（${s.name}）暫緩進場觀望`
+            : `限價${side === 'BUY' ? '買進' : '賣出'} ${s.ticker} ${targetShares} 股 @ $${targetPrice.toFixed(2)}（90天 GTC）`,
+          summary: s.gtcInstruction,
+          steps: side === 'SELL' ? [
+            `打開券商 App → 選擇 ${s.ticker}（${s.name}）→ 點擊「賣出 (Sell)」。`,
+            `委託類別選「限價單 (Limit)」，股數填 ${targetShares} 股，價格填 $${targetPrice.toFixed(2)}。`,
+            `有效期限選「90 天有效 (GTC)」，掛出後點「📌 我已掛單」標記追蹤。`,
+            `成交後點「✅ 已實際成交」填入真實成交價更新帳本。`
+          ] : [
+            `打開券商 App → 選擇 ${s.ticker}（${s.name}）→ 點擊「買進 (Buy)」。`,
+            `委託類別選「限價單 (Limit)」，股數填 ${targetShares} 股，委託價填 $${targetPrice.toFixed(2)}（約 ${fmtUSD(estAmt)}）。`,
+            `有效期限選「90 天有效 (GTC)」，掛出後點「📌 我已掛單（等待成交中）」，系統會自動扣除預留現金並告訴你還有多少錢可同時掛其他檔！`,
+            `此買單成交後，再立刻補掛一張 90 天 GTC 停利賣單 @ $${tpPrice.toFixed(2)} (+${s.takeProfitAfterBuyPct || 6}%)。`
+          ]
+        });
+      });
 
       return {
-        phaseText: '🚀 階段二：現金已解鎖，執行多引擎波段掛單',
-        badge: '波段布局首選',
-        ticker: pick.ticker,
-        side: 'BUY',
-        shares: buyShares,
-        price: pick.buyTrigger || pick.price,
-        estAmount: buyShares * (pick.buyTrigger || pick.price),
-        title: `限價買進 ${pick.ticker} ${buyShares} 股 @ $${(pick.buyTrigger || pick.price).toFixed(2)}（90天 GTC）`,
-        summary: `可用真實現金 ${fmtUSD(m.cash)}，嚴禁追高！掛 90 天 GTC 回測支撐低接，成交後立刻補掛 +${pick.takeProfitAfterBuyPct || 6}% 自動停利賣單 @ $${tpPrice.toFixed(2)}。`,
-        steps: [
-          `打開券商 App → 選擇 ${pick.ticker}（${pick.name}）→ 點擊「買進 (Buy)」。`,
-          `委託類別選「限價單 (Limit)」，股數填 ${buyShares} 股，委託價填 $${(pick.buyTrigger || pick.price).toFixed(2)}。`,
-          `有效期限設為「90 天有效 (GTC)」，嚴守 100% 現金制不動用融資。`,
-          `成交後立即反手掛 90 天 GTC 限價賣出 @ $${tpPrice.toFixed(2)} 自動鎖利，跌破 $${(pick.stopLoss || pick.price * 0.93).toFixed(2)} 防守。`
-        ]
+        muNeedsTrim,
+        pending,
+        queue
+      };
+    }
+
+    // 判斷當前最優先執行的核心動作（相容排版 1 / 排版 2 / 排版 4）
+    function getTopPriorityPlan() {
+      const { muNeedsTrim, pending, queue } = getActionQueue();
+      // 優先挑選第一個尚未掛單且未鎖定的動作；若全都已掛單則顯示第一個進行中動作
+      const hero = queue.find(q => !q.isLocked && !q.pendingOrder) || queue[0];
+      const parallelCount = queue.filter(q => q.isParallel && !q.pendingOrder).length;
+
+      let phaseText = '🔥 階段一：優先賣出 MU 解鎖現金';
+      if (muNeedsTrim && hero && hero.pendingOrder) {
+        phaseText = '⏳ 階段一掛單中：等待 MU 賣單成交解鎖現金';
+      } else if (!muNeedsTrim) {
+        phaseText = parallelCount >= 2
+          ? `🚀 階段二：現金到位！以下 ${parallelCount} 檔買單可「同時掛出」`
+          : (pending.list.length > 0
+            ? `⏳ 階段二：已有 ${pending.list.length} 筆 GTC 掛單等待成交中`
+            : '🚀 階段二：多引擎波段掛單佈局');
+      }
+
+      return {
+        ...hero,
+        phaseText,
+        parallelCount,
+        pendingCount: pending.list.length,
+        freeCashForNewOrders: pending.freeCashForNewOrders
       };
     }
 
@@ -1327,10 +1814,10 @@
       if (cycleBtn) {
         cycleBtn.textContent = `排版${safeNum}`;
         const btnStyles = {
-          1: 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600 hover:bg-blue-500 text-white border-blue-400 shadow-sm active:scale-95',
-          2: 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-300 shadow-sm active:scale-95',
-          3: 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-[#00D084] hover:bg-emerald-400 text-slate-950 border-emerald-300 shadow-sm active:scale-95',
-          4: 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-purple-600 hover:bg-purple-500 text-white border-purple-400 shadow-sm active:scale-95'
+          1: 'px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-blue-600 hover:bg-blue-500 text-white border-blue-400 shadow-sm active:scale-95 whitespace-nowrap',
+          2: 'px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-300 shadow-sm active:scale-95 whitespace-nowrap',
+          3: 'px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-[#00D084] hover:bg-emerald-400 text-slate-950 border-emerald-300 shadow-sm active:scale-95 whitespace-nowrap',
+          4: 'px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition cursor-pointer bg-purple-600 hover:bg-purple-500 text-white border-purple-400 shadow-sm active:scale-95 whitespace-nowrap'
         };
         cycleBtn.className = btnStyles[safeNum];
       }
@@ -1359,6 +1846,13 @@
       const elMaxText = document.getElementById('maxSingleStockText');
       const elMaxBar = document.getElementById('maxSingleBar');
       const elTopAct = document.getElementById('topPriorityAction');
+      const pendingBadge = document.getElementById('pendingNavBadge');
+
+      if (pendingBadge) {
+        const cnt = (appState.pendingOrders || []).length;
+        pendingBadge.textContent = cnt;
+        pendingBadge.classList.toggle('hidden', cnt === 0);
+      }
 
       if (elNet) elNet.textContent = fmtUSD(m.netWorth);
       if (elPnl) {
@@ -1390,11 +1884,19 @@
 
       if (elTopAct) {
         elTopAct.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap mb-1">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">${plan.execModeTag}</span>
+          </div>
           <div class="text-xs font-bold text-white leading-snug">${plan.title}</div>
           <p class="text-[11px] text-slate-300 mt-1 leading-relaxed line-clamp-2">${plan.summary}</p>
-          <button onclick="openAlertModalForTicker('${plan.ticker}')" class="mt-2.5 w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition cursor-pointer">
-            查看詳細下單指示 →
-          </button>
+          <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+            <button onclick="openAlertModalForTicker('${plan.ticker}')" class="py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition cursor-pointer">
+              查看下單步驟 →
+            </button>
+            <button onclick="openLedgerModal('trade', { ticker: '${plan.ticker}', side: '${plan.side}', shares: ${plan.shares}, price: ${plan.price} })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00D084] border border-emerald-500/30 font-bold text-[11px] transition cursor-pointer">
+              填實際成交價
+            </button>
+          </div>
         `;
       }
     }
@@ -1495,14 +1997,13 @@
                 <span>停損 <strong class="text-[#FF4D4F]">$${s.stopLoss.toFixed(2)}</strong></span>
               </div>
               <div class="flex items-center gap-2" onclick="event.stopPropagation()">
-                ${s.shares > 0
-                  ? `<span class="text-slate-200">持倉 ${s.shares.toFixed(s.shares % 1 === 0 ? 0 : 2)} 股 (${holdingPct.toFixed(1)}%) <span class="${pnl >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">${fmtSignedUSD(pnl)} (${fmtPct(pnlPct)})</span></span>`
-                  : `<span class="text-slate-500">未持倉（觀察中）</span>`
-                }
-                <button onclick="openAlertModalForTicker('${s.ticker}')" class="px-2 py-0.5 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 text-[10px] cursor-pointer">
-                  下單指令
-                </button>
-                ${s.shares === 0 ? `<button onclick="removeStock('${s.ticker}')" title="移除觀察股" class="text-slate-500 hover:text-rose-400 text-xs px-1 cursor-pointer">✕</button>` : ''}
+                ${s.shares > 0 ? `
+                  <span class="text-slate-300">持倉 ${s.shares.toFixed(s.shares % 1 === 0 ? 0 : 2)} 股 (${holdingPct.toFixed(1)}%)</span>
+                  <span class="${pnl >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'} font-bold">${fmtSignedUSD(pnl)} (${fmtPct(pnlPct)})</span>
+                ` : `
+                  <span class="text-slate-500">未持倉</span>
+                  <button onclick="removeStock('${s.ticker}')" class="text-slate-500 hover:text-rose-400 transition cursor-pointer" title="移出觀察名單">✕</button>
+                `}
               </div>
             </div>
           </div>
@@ -1516,105 +2017,173 @@
       const s = appState.stocks.find(st => st.ticker === appState.selectedTicker) || appState.stocks[0];
       if (!s) return;
 
-      const comp = calcCompositeScore(s);
+      const score = calcCompositeScore(s);
       const dims = [
         { key: 'fundamentals', label: '基本面與現金流' },
-        { key: 'valuation', label: '估值與安全邊際' },
+        { key: 'valuation', label: '估值安全邊際' },
         { key: 'moat', label: '經濟護城河' },
-        { key: 'earnings', label: '財報與前瞻指引' },
-        { key: 'technicals', label: '技術面與籌碼' },
-        { key: 'macro', label: '總經與時事催化' }
+        { key: 'earnings', label: '財報與指引品質' },
+        { key: 'technicals', label: '技術面與量價' },
+        { key: 'macro', label: '總經與催化劑' }
       ];
 
       panel.innerHTML = `
         <div class="flex items-start justify-between gap-2 border-b border-[#1E293B] pb-3">
           <div>
-            <div class="flex items-center gap-2">
-              <span class="text-lg font-bold font-mono text-white">${s.ticker}</span>
-              <span class="text-sm font-semibold text-slate-200">${s.name}</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono font-bold text-lg text-white">${s.ticker}</span>
+              <span class="text-sm font-medium text-slate-300">${s.name}</span>
               <span class="text-[11px] px-2 py-0.5 rounded font-medium ${getBadgeClasses(s.ratingColor)}">${s.rating}</span>
             </div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${s.sector}</div>
+            <p class="text-[11px] text-slate-400 mt-1">${s.sector}</p>
           </div>
-          <div class="text-right">
-            <div class="text-[10px] text-slate-400">AI 綜合評分</div>
-            <div class="text-2xl font-bold font-mono ${comp >= 80 ? 'text-[#00D084]' : comp >= 65 ? 'text-amber-300' : 'text-[#FF4D4F]'}">${comp}</div>
+          <div class="text-right font-mono shrink-0">
+            <div class="text-xs text-slate-400">AI 綜合評分</div>
+            <div class="text-2xl font-bold ${score >= 85 ? 'text-[#00D084]' : score >= 70 ? 'text-blue-400' : 'text-[#FF4D4F]'}">${score}<span class="text-xs text-slate-500">/100</span></div>
           </div>
         </div>
 
-        <!-- 六大權威維度評分條 -->
-        <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+        <!-- 六維度評分條 -->
+        <div class="space-y-2">
           ${dims.map(d => {
-            const val = Number((s.scores && s.scores[d.key]) || 75);
-            const barColor = val >= 85 ? 'bg-[#00D084]' : val >= 70 ? 'bg-blue-500' : val >= 55 ? 'bg-amber-400' : 'bg-[#FF4D4F]';
+            const val = Number(s.scores && s.scores[d.key]) || 80;
+            const barColor = val >= 85 ? 'bg-[#00D084]' : val >= 70 ? 'bg-blue-500' : val >= 50 ? 'bg-amber-400' : 'bg-[#FF4D4F]';
             return `
-              <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="text-slate-400">${d.label}</span>
-                  <span class="font-mono font-bold text-slate-200">${val}</span>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-300">${d.label}</span>
+                  <span class="font-mono text-slate-200 font-bold">${val}</span>
                 </div>
                 <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                  <div class="${barColor} h-full rounded-full" style="width: ${val}%"></div>
+                  <div class="${barColor} h-full rounded-full transition-all duration-500" style="width:${val}%"></div>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
 
-        <!-- 90天 GTC 操作戰術指令 -->
-        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5 text-xs">
-          <div class="font-bold text-amber-300 flex items-center justify-between">
-            <span>📌 90 天 GTC 實戰操作指令</span>
-            <span class="font-mono text-[10px] text-amber-200/80">ATR 日波幅 ~${s.atrPct || 4.0}%</span>
+        <!-- 關鍵均線與 90 天 GTC 區間 -->
+        <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px] bg-[#0B0F17] border border-[#1E293B] rounded-xl p-2.5">
+          <div>
+            <div class="text-[10px] text-slate-500">20MA 短期</div>
+            <div class="text-slate-200 font-bold">$${(s.ma20 || s.price).toFixed(2)}</div>
           </div>
-          <p class="text-slate-200 leading-relaxed">${s.gtcInstruction}</p>
-        </div>
-
-        <!-- 均線與技術位階 -->
-        <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
-          <div class="p-2 rounded-lg bg-[#0B0F17] border border-[#1E293B]">
-            <div class="text-slate-500 text-[10px]">20MA 短期</div>
-            <div class="text-white font-bold mt-0.5">$${(s.ma20 || s.price).toFixed(2)}</div>
+          <div>
+            <div class="text-[10px] text-slate-500">50MA 波段</div>
+            <div class="text-slate-200 font-bold">$${(s.ma50 || s.price).toFixed(2)}</div>
           </div>
-          <div class="p-2 rounded-lg bg-[#0B0F17] border border-[#1E293B]">
-            <div class="text-slate-500 text-[10px]">50MA 波段</div>
-            <div class="text-white font-bold mt-0.5">$${(s.ma50 || s.price).toFixed(2)}</div>
-          </div>
-          <div class="p-2 rounded-lg bg-[#0B0F17] border border-[#1E293B]">
-            <div class="text-slate-500 text-[10px]">200MA 趨勢</div>
-            <div class="text-white font-bold mt-0.5">$${(s.ma200 || s.price).toFixed(2)}</div>
+          <div>
+            <div class="text-[10px] text-slate-500">200MA 牛熊</div>
+            <div class="text-slate-200 font-bold">$${(s.ma200 || s.price).toFixed(2)}</div>
           </div>
         </div>
 
-        <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
-          <div class="p-2.5 rounded-lg bg-[#0B0F17] border border-[#1E293B]">
-            <span class="text-blue-400 font-bold">🔥 核心催化劑：</span>${s.catalyst}
+        <!-- 策略摘要與基本/技術解析 -->
+        <div class="space-y-2 text-xs leading-relaxed">
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-100">
+            <strong class="text-amber-300">📌 90 天 GTC 策略：</strong>${s.gtcInstruction}
           </div>
-          <div class="p-2.5 rounded-lg bg-[#0B0F17] border border-[#1E293B]">
-            <span class="text-purple-400 font-bold">📐 技術面結構：</span>${s.technicals}
-          </div>
+          <div class="text-slate-300"><strong class="text-blue-400">核心催化劑：</strong>${s.catalyst}</div>
+          <div class="text-slate-300"><strong class="text-purple-400">技術面解讀：</strong>${s.technicals}</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="openAlertModalForTicker('${s.ticker}')" class="py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+            📋 掛單與下單步驟
+          </button>
+          <button onclick="appState.chartTicker='${s.ticker}'; switchLayout(3);" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-[#1E293B] font-medium text-xs transition cursor-pointer">
+            🕯️ 看真實 K 線圖
+          </button>
         </div>
       `;
+    }
+
+    function populateOrderSelect() {
+      const sel = document.getElementById('orderTicker');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = appState.stocks.map(s => `<option value="${s.ticker}">${s.ticker} - ${s.name}</option>`).join('');
+      if (prev && appState.stocks.some(s => s.ticker === prev)) {
+        sel.value = prev;
+      } else if (appState.selectedTicker && appState.stocks.some(s => s.ticker === appState.selectedTicker)) {
+        sel.value = appState.selectedTicker;
+      }
+      prefillOrderPrice();
+    }
+
+    function prefillOrderPrice() {
+      const sel = document.getElementById('orderTicker');
+      const pxInput = document.getElementById('orderPrice');
+      if (!sel || !pxInput) return;
+      const stock = appState.stocks.find(s => s.ticker === sel.value);
+      if (stock) {
+        pxInput.value = stock.price.toFixed(2);
+      }
+      updateOrderPreview();
+    }
+
+    function updateOrderPreview() {
+      const tk = document.getElementById('orderTicker')?.value;
+      const side = document.getElementById('orderSide')?.value || 'SELL';
+      const shares = parseFloat(document.getElementById('orderShares')?.value) || 0;
+      const price = parseFloat(document.getElementById('orderPrice')?.value) || 0;
+      const total = shares * price;
+      const cashAfter = side === 'BUY' ? (appState.cash - total) : (appState.cash + total);
+      const stock = appState.stocks.find(s => s.ticker === tk);
+
+      const estEl = document.getElementById('orderTotalEst');
+      const cashEl = document.getElementById('orderCashAfter');
+      const hintEl = document.getElementById('orderGtcHint');
+      const submitBtn = document.getElementById('orderSubmitBtn');
+
+      if (estEl) estEl.textContent = fmtUSD(total);
+      if (cashEl) {
+        cashEl.textContent = fmtUSD(cashAfter);
+        cashEl.className = `font-mono ${cashAfter < -0.5 ? 'text-[#FF4D4F] font-bold' : 'text-[#00D084]'}`;
+      }
+      if (hintEl) {
+        if (side === 'BUY' && cashAfter < -0.5) {
+          hintEl.textContent = '⛔ 超過 100% 現金上限（嚴禁融資），請先賣出持股釋出現金或減少股數。';
+          hintEl.className = 'text-[11px] text-[#FF4D4F] pt-1 border-t border-[#1E293B]/80';
+        } else if (side === 'BUY' && price > 0) {
+          const tpPct = (stock && stock.takeProfitAfterBuyPct) || 6;
+          hintEl.textContent = `買進成交後建議補掛 +${tpPct}% GTC 停利賣單 @ $${(price * (1 + tpPct / 100)).toFixed(2)}。`;
+          hintEl.className = 'text-[11px] text-amber-300 pt-1 border-t border-[#1E293B]/80';
+        } else {
+          hintEl.textContent = '賣出成交後將立即增加可用現金購買力並重算累計已實現損益。';
+          hintEl.className = 'text-[11px] text-slate-400 pt-1 border-t border-[#1E293B]/80';
+        }
+      }
+      if (submitBtn) {
+        submitBtn.disabled = (side === 'BUY' && cashAfter < -0.5);
+        submitBtn.className = (side === 'BUY' && cashAfter < -0.5)
+          ? 'w-full py-2.5 rounded-lg bg-slate-700 text-slate-400 font-bold text-xs cursor-not-allowed'
+          : 'w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer';
+      }
     }
 
     function renderTradeHistory() {
       const tbody = document.getElementById('tradeHistoryBody');
       const countEl = document.getElementById('tradeLogCount');
-      if (!tbody) return;
       if (countEl) countEl.textContent = `${appState.tradeHistory.length} 筆交易`;
+      if (!tbody) return;
 
       if (appState.tradeHistory.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-5 text-center text-slate-500 font-sans text-xs">
-              尚未登錄新的模擬成交紀錄（目前以初始持倉 MU 65.00457 股 + SPCX 30 股為基準）
+            <td colspan="7" class="py-5 px-3 text-center text-slate-500 font-sans">
+              尚無模擬成交紀錄，完成交易後可點右上方「✏️ 補登 / 編輯 / 刪除」或下方登錄器同步。
             </td>
           </tr>
         `;
         return;
       }
 
-      tbody.innerHTML = appState.tradeHistory.slice(0, 20).map(t => `
+      tbody.innerHTML = appState.tradeHistory.slice(0, 20).map(t => {
+        const rpnlHtml = (typeof t.realizedPnl === 'number')
+          ? `<span class="font-mono font-bold mr-1.5 ${t.realizedPnl >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">[損益 ${fmtSignedUSD(t.realizedPnl)}]</span>`
+          : '';
+        return `
         <tr class="hover:bg-[#172033]/60">
           <td class="py-2 px-3 text-slate-400 whitespace-nowrap">${t.time}</td>
           <td class="py-2 px-3 font-bold text-white">${t.ticker}</td>
@@ -1626,73 +2195,25 @@
           <td class="py-2 px-3 text-right text-slate-200">${Number(t.shares).toFixed(t.shares % 1 === 0 ? 0 : 2)}</td>
           <td class="py-2 px-3 text-right text-slate-200">$${Number(t.price).toFixed(2)}</td>
           <td class="py-2 px-3 text-right font-bold text-white">${fmtUSD(t.amount)}</td>
-          <td class="py-2 px-3 font-sans text-slate-400">${t.note || '—'}</td>
+          <td class="py-2 px-3 font-sans text-slate-400">${rpnlHtml}${t.note || '—'}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+    }
+    function executeOrderCore(ticker, side, shares, price, note = '', customDateStr = '', pendingOrderIdToRemove = '') {
+      return addOrUpdateTradeRecord({
+        ticker,
+        side,
+        shares,
+        price,
+        note,
+        customDateStr,
+        pendingOrderIdToRemove
+      });
     }
 
-    function populateOrderSelect() {
-      const sel = document.getElementById('orderTicker');
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = appState.stocks.map(s => `<option value="${s.ticker}">${s.ticker} - ${s.name}</option>`).join('');
-      if (prev && appState.stocks.some(s => s.ticker === prev)) {
-        sel.value = prev;
-      }
-      prefillOrderPrice();
-    }
-
-    function prefillOrderPrice() {
-      const ticker = document.getElementById('orderTicker')?.value;
-      const stock = appState.stocks.find(s => s.ticker === ticker);
-      const priceInput = document.getElementById('orderPrice');
-      if (stock && priceInput) {
-        priceInput.value = stock.price.toFixed(2);
-      }
-      updateOrderPreview();
-    }
-
-    function updateOrderPreview() {
-      const ticker = document.getElementById('orderTicker')?.value;
-      const side = document.getElementById('orderSide')?.value;
-      const shares = parseFloat(document.getElementById('orderShares')?.value) || 0;
-      const price = parseFloat(document.getElementById('orderPrice')?.value) || 0;
-      const total = shares * price;
-      const cashAfter = side === 'BUY' ? appState.cash - total : appState.cash + total;
-
-      const estEl = document.getElementById('orderTotalEst');
-      const afterEl = document.getElementById('orderCashAfter');
-      const hintEl = document.getElementById('orderGtcHint');
-      const btnEl = document.getElementById('orderSubmitBtn');
-
-      if (estEl) estEl.textContent = fmtUSD(total);
-      if (afterEl) {
-        afterEl.textContent = fmtUSD(cashAfter);
-        afterEl.className = `font-mono font-bold ${cashAfter < 0 ? 'text-[#FF4D4F]' : 'text-[#00D084]'}`;
-      }
-
-      const stock = appState.stocks.find(s => s.ticker === ticker);
-      if (side === 'BUY' && cashAfter < -0.01) {
-        if (hintEl) hintEl.innerHTML = `<span class="text-[#FF4D4F] font-bold">⛔ 觸發 100% 現金無槓桿防線！可用現金不足，請先減碼賣出持股。</span>`;
-        if (btnEl) btnEl.disabled = true;
-      } else if (side === 'SELL' && stock && shares > stock.shares + 0.0001) {
-        if (hintEl) hintEl.innerHTML = `<span class="text-[#FF4D4F] font-bold">⛔ 賣出股數超過目前持倉（僅持有 ${stock.shares.toFixed(4)} 股）。</span>`;
-        if (btnEl) btnEl.disabled = true;
-      } else {
-        if (btnEl) btnEl.disabled = false;
-        if (hintEl) {
-          if (side === 'BUY' && price > 0) {
-            const tpPct = (stock && stock.takeProfitAfterBuyPct) || 6.0;
-            const tp = price * (1 + tpPct / 100);
-            hintEl.innerHTML = `💡 買進後建議立即補掛 90 天 GTC 停利賣單：<strong class="text-amber-300">$${tp.toFixed(2)} (+${tpPct}%)</strong>`;
-          } else {
-            hintEl.textContent = '賣出成交後將立即釋出真實現金購買力，用於後續多引擎波段配置。';
-          }
-        }
-      }
-    }
-
-    function executeOrderCore(ticker, side, shares, price, note = '') {
+    // 核心交易寫入/編輯函式（自動重算整本帳本、支援補登與實價覆寫、自動清除對應掛單）
+    function addOrUpdateTradeRecord({ editId = '', ticker, side, shares, price, note = '', customDateStr = '', pendingOrderIdToRemove = '' }) {
       const stock = appState.stocks.find(s => s.ticker === ticker);
       if (!stock) return false;
       const qty = Number(shares);
@@ -1701,50 +2222,133 @@
         showToast('請輸入有效的股數與價格。', 'warn');
         return false;
       }
-      const amount = qty * px;
 
-      if (side === 'BUY') {
-        if (amount > appState.cash + 0.01) {
-          showToast(`現金不足！嚴格執行 100% 現金無槓桿紀律（可用現金僅 ${fmtUSD(appState.cash)}）。`, 'error');
-          return false;
-        }
-        const newTotalCost = (stock.shares * stock.avgCost) + amount;
-        stock.shares = Number((stock.shares + qty).toFixed(5));
-        stock.avgCost = stock.shares > 0 ? Number((newTotalCost / stock.shares).toFixed(4)) : px;
-        appState.cash = Number(Math.max(0, appState.cash - amount).toFixed(2));
+      const dtObj = customDateStr ? new Date(customDateStr) : new Date();
+      const timestamp = isNaN(dtObj.getTime()) ? Date.now() : dtObj.getTime();
+      const timeStr = new Date(timestamp).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const amount = Number((qty * px).toFixed(2));
+      const tpSuggestion = side === 'BUY'
+        ? `建議補掛 +${stock.takeProfitAfterBuyPct || 6}% 停利賣單 @ $${(px * (1 + (stock.takeProfitAfterBuyPct || 6) / 100)).toFixed(2)}`
+        : '已釋出真實現金';
+
+      // 建立試算副本以驗證 100% 現金無融資與持倉防線
+      const trialState = JSON.parse(JSON.stringify(appState));
+      if (editId) {
+        const idx = trialState.tradeHistory.findIndex(t => t.id === editId);
+        if (idx === -1) return false;
+        trialState.tradeHistory[idx] = {
+          ...trialState.tradeHistory[idx],
+          ticker,
+          side,
+          shares: qty,
+          price: px,
+          amount,
+          timestamp,
+          time: timeStr,
+          note: note || tpSuggestion
+        };
       } else {
-        if (qty > stock.shares + 0.0001) {
-          showToast(`${ticker} 持倉不足（目前僅持有 ${stock.shares.toFixed(4)} 股）。`, 'error');
-          return false;
-        }
-        stock.shares = Number(Math.max(0, stock.shares - qty).toFixed(5));
-        if (stock.shares < 0.0001) {
-          stock.shares = 0;
-          stock.avgCost = 0;
-        }
-        appState.cash = Number((appState.cash + amount).toFixed(2));
+        trialState.tradeHistory.unshift({
+          id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          timestamp,
+          time: timeStr,
+          ticker,
+          side,
+          shares: qty,
+          price: px,
+          amount,
+          note: note || tpSuggestion,
+          activeSinceCalibration: true
+        });
       }
 
-      const timeStr = new Date().toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      const tpSuggestion = side === 'BUY'
-        ? `建議補掛 +${stock.takeProfitAfterBuyPct || 6}% 賣單 @ $${(px * (1 + (stock.takeProfitAfterBuyPct || 6) / 100)).toFixed(2)}`
-        : (note || '已釋出真實現金');
+      // 驗證重算結果是否違反 100% 現金制
+      recalculatePortfolioFromLedger(trialState);
+      if (trialState.cash < -0.50) {
+        showToast(`⛔ 觸發 100% 現金防線！若執行此筆交易現金將變為 ${fmtUSD(trialState.cash)}，請先賣出持股或調整股數。`, 'error');
+        return false;
+      }
 
-      appState.tradeHistory.unshift({
-        time: timeStr,
-        ticker,
-        side,
-        shares: qty,
-        price: px,
-        amount: Number(amount.toFixed(2)),
-        note: note || tpSuggestion
-      });
+      appState.tradeHistory = trialState.tradeHistory;
+      recalculatePortfolioFromLedger(appState);
 
+      // 若是從某筆「掛單等待中」轉成交，自動移除該筆掛單
+      if (pendingOrderIdToRemove) {
+        appState.pendingOrders = (appState.pendingOrders || []).filter(o => o.id !== pendingOrderIdToRemove);
+      } else if (!editId) {
+        // 若同方向同標的剛好有等待中掛單，自動移除第一筆匹配的掛單
+        const matchIdx = (appState.pendingOrders || []).findIndex(o => o.ticker === ticker && o.side === side);
+        if (matchIdx !== -1) appState.pendingOrders.splice(matchIdx, 1);
+      }
+
+      autoRefreshDynamicStrategy();
       saveState();
       renderAll();
       updateOrderPreview();
-      showToast(`已登錄模擬${side === 'BUY' ? '買進' : '賣出'} ${ticker} ${qty} 股 @ $${px.toFixed(2)}！`, 'success');
+      if (!document.getElementById('ledgerModal')?.classList.contains('hidden')) {
+        renderLedgerModal();
+      }
+      showToast(`${editId ? '已更新交易紀錄' : '已登錄實際成交'}：${side === 'BUY' ? '買進' : '賣出'} ${ticker} ${qty} 股 @ $${px.toFixed(2)}！`, 'success');
       return true;
+    }
+
+    // 登記「我已在券商掛單（等待成交中）」
+    function addPendingOrder(ticker, side, shares, limitPrice, note = '') {
+      const stock = appState.stocks.find(s => s.ticker === ticker);
+      if (!stock) return false;
+      const qty = Number(shares);
+      const px = Number(limitPrice);
+      if (isNaN(qty) || qty <= 0 || isNaN(px) || px <= 0) {
+        showToast('請輸入有效的掛單股數與限價。', 'warn');
+        return false;
+      }
+
+      const pending = getPendingStats();
+      if (side === 'BUY') {
+        const needed = qty * px;
+        if (needed > pending.freeCashForNewOrders + 0.5) {
+          showToast(`可用剩餘現金不足（扣除已掛單預留後剩 ${fmtUSD(pending.freeCashForNewOrders)}，本單需 ${fmtUSD(needed)}），請先等待賣單成交或縮小股數。`, 'warn');
+          return false;
+        }
+      } else {
+        const alreadyPendingSell = (pending.byTicker[ticker] || [])
+          .filter(o => o.side === 'SELL')
+          .reduce((sum, o) => sum + (Number(o.shares) || 0), 0);
+        if (qty + alreadyPendingSell > stock.shares + 0.0001) {
+          showToast(`${ticker} 可掛賣股數不足（持有 ${stock.shares.toFixed(2)} 股，已掛賣 ${alreadyPendingSell} 股）。`, 'warn');
+          return false;
+        }
+      }
+
+      const order = {
+        id: `po_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        ticker,
+        side,
+        shares: qty,
+        limitPrice: Number(px.toFixed(2)),
+        createdAt: new Date().toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        note: note || '90天 GTC 限價單'
+      };
+
+      appState.pendingOrders = appState.pendingOrders || [];
+      appState.pendingOrders.unshift(order);
+      saveState();
+      renderAll();
+      if (!document.getElementById('ledgerModal')?.classList.contains('hidden')) {
+        renderLedgerModal();
+      }
+      showToast(`📌 已登記「掛單等待成交中」：${side === 'BUY' ? '買進' : '賣出'} ${ticker} ${qty} 股 @ $${px.toFixed(2)}`, 'success');
+      return true;
+    }
+
+    function cancelPendingOrder(orderId) {
+      appState.pendingOrders = (appState.pendingOrders || []).filter(o => o.id !== orderId);
+      saveState();
+      renderAll();
+      if (!document.getElementById('ledgerModal')?.classList.contains('hidden')) {
+        renderLedgerModal();
+      }
+      showToast('已撤銷該筆等待中掛單並釋放預留資金。', 'info');
     }
 
     function handleManualOrder(event) {
@@ -1760,30 +2364,88 @@
     }
 
     // =========================================================================
-    // 6. 排版 2 渲染：AI 當前最優先操作指令（極簡聚焦視圖）
+    // 6. 排版 2 渲染：AI 當前最優先操作指令（明確區分排隊 vs 可同時掛單 + 掛單狀態）
     // =========================================================================
     function renderLayout2() {
       const m = computePortfolioMetrics();
+      const { muNeedsTrim, pending, queue } = getActionQueue();
       const plan = getTopPriorityPlan();
 
       const elNet = document.getElementById('l2NetWorth');
       const elCash = document.getElementById('l2Cash');
+      const elFree = document.getElementById('l2FreeCash');
+      const elRealized = document.getElementById('l2RealizedPnl');
       const elPhase = document.getElementById('l2PhaseBadge');
+      const elPendingBar = document.getElementById('l2PendingBar');
+      const elParallelHint = document.getElementById('l2ParallelHint');
       const hero = document.getElementById('l2HeroCard');
-      const queue = document.getElementById('l2QueueList');
+      const queueEl = document.getElementById('l2QueueList');
 
       if (elNet) elNet.textContent = fmtUSD(m.netWorth);
       if (elCash) elCash.textContent = fmtUSD(m.cash);
+      if (elFree) {
+        elFree.textContent = pending.reservedBuyCash > 0
+          ? `(扣除掛單預留後剩 ${fmtUSD(pending.freeCashForNewOrders)})`
+          : `(尚無掛單預留)`;
+      }
+      if (elRealized) {
+        elRealized.textContent = fmtSignedUSD(m.realizedPnl);
+        elRealized.className = `text-base font-bold font-mono ${m.realizedPnl > 0 ? 'text-[#00D084]' : (m.realizedPnl < 0 ? 'text-[#FF4D4F]' : 'text-slate-200')}`;
+      }
       if (elPhase) elPhase.textContent = plan.phaseText;
+      if (elParallelHint) {
+        elParallelHint.textContent = muNeedsTrim
+          ? '⚠️ 現金不足：下方買單請等 STEP 1 賣出 MU 成交後再一起掛'
+          : '⚡ 凡標註「可同時掛出」的買單，皆可現在一次全部掛出，免等前單成交';
+      }
 
-      if (hero) {
+      // 顯示目前進行中的掛單快覽條
+      if (elPendingBar) {
+        if (pending.list.length === 0) {
+          elPendingBar.classList.add('hidden');
+        } else {
+          elPendingBar.classList.remove('hidden');
+          elPendingBar.innerHTML = `
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-bold text-amber-300">⏳ 你目前有 ${pending.list.length} 筆 90 天 GTC 掛單等待成交中：</span>
+              <button onclick="openLedgerModal('trade')" class="text-blue-400 hover:text-blue-300 underline cursor-pointer">進帳本管理 →</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${pending.list.map(o => `
+                <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#0B0F17] border border-amber-500/35 text-[11px] font-mono">
+                  <span class="${o.side === 'BUY' ? 'text-[#00D084]' : 'text-amber-300'} font-bold">${o.side === 'BUY' ? '買' : '賣'} ${o.ticker}</span>
+                  <span class="text-slate-200">${o.shares}股 @ $${o.limitPrice.toFixed(2)}</span>
+                  <button onclick="openLedgerModal('trade', { ticker: '${o.ticker}', side: '${o.side}', shares: ${o.shares}, price: ${o.limitPrice}, pendingOrderId: '${o.id}' })" class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-[#00D084] font-sans font-bold cursor-pointer">成交</button>
+                  <button onclick="cancelPendingOrder('${o.id}')" class="text-slate-400 hover:text-rose-400 cursor-pointer" title="撤單">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+      }
+
+      const toneStyle = {
+        amber: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+        emerald: 'bg-emerald-500/20 text-[#00D084] border border-emerald-500/40',
+        blue: 'bg-blue-500/20 text-blue-300 border border-blue-500/40',
+        rose: 'bg-rose-500/20 text-[#FF4D4F] border border-rose-500/40',
+        slate: 'bg-slate-800 text-slate-400 border border-slate-700'
+      };
+
+      if (hero && plan) {
         const isSell = plan.side === 'SELL';
+        const hasPending = !!plan.pendingOrder;
         hero.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-bold ${isSell ? 'bg-amber-500 text-slate-950' : 'bg-[#00D084] text-slate-950'}">
-              STEP 1 • ${plan.badge}
-            </span>
-            <span class="text-xs font-mono text-slate-400">90 天 GTC 限價單指令</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${isSell ? 'bg-amber-500 text-slate-950' : 'bg-[#00D084] text-slate-950'}">
+                STEP ${plan.stepNum} • ${plan.badge}
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${toneStyle[plan.execModeTone] || toneStyle.slate}">
+                ${plan.execModeTag}
+              </span>
+            </div>
+            <span class="text-xs font-mono text-slate-400">90 天 GTC 限價單</span>
           </div>
 
           <div>
@@ -1823,37 +2485,52 @@
             ${plan.steps.map(st => `<li>${st}</li>`).join('')}
           </ol>
 
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <button onclick="executeOrderCore('${plan.ticker}', '${plan.side}', ${plan.shares}, ${plan.price}, '依排版2最優先指令執行')" class="flex-1 py-3 px-4 rounded-xl bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer">
-              ✅ 我已完成掛單成交，一鍵同步模擬帳本
-            </button>
-            <button onclick="openAlertModalForTicker('${plan.ticker}')" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition cursor-pointer">
-              查看完整風控說明
+          <!-- 明確區分：已掛單等待中 vs 已實際成交（可改實價） -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${hasPending ? `
+              <button onclick="cancelPendingOrder('${plan.pendingOrder.id}')" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold text-xs transition cursor-pointer">
+                ✕ 撤銷此筆等待中掛單
+              </button>
+            ` : `
+              <button onclick="addPendingOrder('${plan.ticker}', '${plan.side}', ${plan.shares}, ${plan.price}, '依排版2建議掛出 90天 GTC')" class="py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-bold text-xs sm:text-sm transition cursor-pointer">
+                📌 我已掛單（等待成交中）
+              </button>
+            `}
+            <button onclick="openLedgerModal('trade', { ticker: '${plan.ticker}', side: '${plan.side}', shares: ${plan.shares}, price: ${plan.price}, pendingOrderId: '${hasPending ? plan.pendingOrder.id : ''}' })" class="py-3 px-4 rounded-xl bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer">
+              ✅ 已實際成交（填入真實成交價）
             </button>
           </div>
         `;
       }
 
-      if (queue) {
-        const others = appState.stocks.filter(s => s.ticker !== plan.ticker);
-        queue.innerHTML = others.map((s, idx) => {
+      if (queueEl) {
+        const rest = queue.filter(q => q.ticker !== plan.ticker);
+        queueEl.innerHTML = rest.map(item => {
+          const s = item.stock;
           const isHoldOff = s.ratingColor === 'rose';
+          const hasPending = !!item.pendingOrder;
           return `
-            <div class="bg-[#121926] border ${isHoldOff ? 'border-rose-500/40' : 'border-[#1E293B]'} rounded-xl p-4 flex flex-col justify-between space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">STEP ${idx + 2}</span>
-                    <span class="font-mono font-bold text-white text-sm">${s.ticker}</span>
-                    <span class="text-xs text-slate-400">${s.name}</span>
-                  </div>
-                  <div class="mt-1">
-                    <span class="text-[10px] px-2 py-0.5 rounded font-medium ${getBadgeClasses(s.ratingColor)}">${s.rating}</span>
-                  </div>
+            <div class="bg-[#121926] border ${hasPending ? 'border-blue-500/50' : (item.isParallel ? 'border-emerald-500/35' : (isHoldOff ? 'border-rose-500/40' : 'border-[#1E293B]'))} rounded-xl p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2">
+                <!-- 排隊 / 並行 / 已掛單 明確狀態條 -->
+                <div class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${toneStyle[item.execModeTone] || toneStyle.slate}">
+                  ${item.execModeTag}
                 </div>
-                <div class="text-right font-mono">
-                  <div class="text-sm font-bold text-white">$${s.price.toFixed(2)}</div>
-                  <div class="text-[11px] ${s.dayChangePct >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">${fmtPct(s.dayChangePct)}</div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">STEP ${item.stepNum}</span>
+                      <span class="font-mono font-bold text-white text-sm">${s.ticker}</span>
+                      <span class="text-xs text-slate-400">${s.name}</span>
+                    </div>
+                    <div class="mt-1">
+                      <span class="text-[10px] px-2 py-0.5 rounded font-medium ${getBadgeClasses(s.ratingColor)}">${s.rating}</span>
+                    </div>
+                  </div>
+                  <div class="text-right font-mono">
+                    <div class="text-sm font-bold text-white">$${s.price.toFixed(2)}</div>
+                    <div class="text-[11px] ${s.dayChangePct >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">${fmtPct(s.dayChangePct)}</div>
+                  </div>
                 </div>
               </div>
 
@@ -1874,9 +2551,26 @@
 
               <p class="text-xs text-slate-300 leading-relaxed">${s.gtcInstruction}</p>
 
-              <button onclick="openAlertModalForTicker('${s.ticker}')" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer">
-                展開 ${s.ticker} 券商填單步驟 →
-              </button>
+              ${!isHoldOff ? `
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  ${hasPending ? `
+                    <button onclick="cancelPendingOrder('${item.pendingOrder.id}')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35 text-[11px] font-bold transition cursor-pointer">
+                      ✕ 撤銷掛單
+                    </button>
+                  ` : `
+                    <button onclick="addPendingOrder('${s.ticker}', '${item.side}', ${item.shares}, ${item.price}, '90天 GTC 並行掛單')" class="py-2 rounded-lg ${item.isLocked ? 'bg-slate-800/70 text-slate-400 border border-slate-700' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40'} text-[11px] font-bold transition cursor-pointer">
+                      📌 我已掛單
+                    </button>
+                  `}
+                  <button onclick="openLedgerModal('trade', { ticker: '${s.ticker}', side: '${item.side}', shares: ${item.shares}, price: ${item.price}, pendingOrderId: '${hasPending ? item.pendingOrder.id : ''}' })" class="py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[#00D084] border border-emerald-500/35 text-[11px] font-bold transition cursor-pointer">
+                    ✅ 填實際成交
+                  </button>
+                </div>
+              ` : `
+                <button onclick="openAlertModalForTicker('${s.ticker}')" class="w-full py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 text-xs font-medium transition cursor-pointer">
+                  查看觀望原因 →
+                </button>
+              `}
             </div>
           `;
         }).join('');
@@ -2280,20 +2974,29 @@
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isSell ? 'bg-amber-500 text-slate-950' : 'bg-[#00D084] text-slate-950'}">${plan.badge}</span>
-              <span class="text-sm font-bold text-white">${plan.title}</span>
+              <span class="text-[11px] font-bold text-blue-300">${plan.execModeTag}</span>
             </div>
+            <div class="text-sm font-bold text-white">${plan.title}</div>
             <p class="text-xs text-slate-300 leading-relaxed">${plan.summary}</p>
           </div>
-          <button onclick="openAlertModalForTicker('${plan.ticker}')" class="shrink-0 py-2.5 px-4 rounded-xl font-bold text-xs transition cursor-pointer ${isSell ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-[#00D084] hover:bg-emerald-400 text-slate-950'}">
-            查看下單步驟 →
-          </button>
+          <div class="flex sm:flex-col gap-2 shrink-0">
+            <button onclick="openAlertModalForTicker('${plan.ticker}')" class="flex-1 py-2 px-3.5 rounded-xl font-bold text-xs transition cursor-pointer ${isSell ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-[#00D084] hover:bg-emerald-400 text-slate-950'}">
+              掛單 / 步驟 →
+            </button>
+            <button onclick="openLedgerModal('trade', { ticker: '${plan.ticker}', side: '${plan.side}', shares: ${plan.shares}, price: ${plan.price} })" class="flex-1 py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[#00D084] border border-emerald-500/35 font-bold text-xs transition cursor-pointer">
+              填實際成交價
+            </button>
+          </div>
         `;
       }
 
       if (elGrid) {
+        const { queue } = getActionQueue();
         elGrid.innerHTML = appState.stocks.map(s => {
           const score = calcCompositeScore(s);
           const isExpanded = !!l4ExpandedTickers[s.ticker];
+          const qItem = queue.find(q => q.ticker === s.ticker);
+          const pendingOrder = qItem ? qItem.pendingOrder : null;
           const minGauge = Math.min(s.stopLoss, s.buyTrigger, s.price) * 0.96;
           const maxGauge = Math.max(s.sellTrigger, s.price) * 1.04;
           const span = Math.max(maxGauge - minGauge, 1);
@@ -2308,7 +3011,14 @@
           const pnlPct = (s.shares > 0 && s.avgCost > 0) ? ((s.price - s.avgCost) / s.avgCost) * 100 : 0;
 
           return `
-            <div class="bg-[#121926] border border-[#1E293B] rounded-2xl p-4 flex flex-col justify-between space-y-3">
+            <div class="bg-[#121926] border ${pendingOrder ? 'border-blue-500/50' : 'border-[#1E293B]'} rounded-2xl p-4 flex flex-col justify-between space-y-3">
+              <!-- 執行階段 / 掛單狀態提示條 -->
+              ${qItem ? `
+                <div class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pendingOrder ? 'bg-blue-500/20 text-blue-300 border border-blue-500/35' : (qItem.isParallel ? 'bg-emerald-500/15 text-[#00D084] border border-emerald-500/30' : (qItem.execModeTone === 'amber' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35' : 'bg-slate-800/80 text-slate-400 border border-slate-700'))}">
+                  ${qItem.execModeTag}
+                </div>
+              ` : ''}
+
               <!-- 卡片標題列 -->
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -2364,10 +3074,10 @@
               <!-- 一句話戰術摘要 -->
               <p class="text-xs text-slate-300 leading-relaxed">${s.gtcInstruction}</p>
 
-              <!-- 底部雙按鈕 -->
+              <!-- 底部操作按鈕 -->
               <div class="flex items-center gap-2 pt-0.5">
                 <button onclick="openAlertModalForTicker('${s.ticker}')" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer">
-                  📋 查看下單指令
+                  ${pendingOrder ? '⏳ 掛單中 / 成交' : '📋 掛單與步驟'}
                 </button>
                 <button onclick="toggleL4Expand('${s.ticker}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition cursor-pointer">
                   詳情/改價 ${isExpanded ? '▲' : '▼'}
@@ -2445,6 +3155,7 @@
       const summary = document.getElementById('alertPriceSummary');
       const steps = document.getElementById('alertStepList');
       const reason = document.getElementById('alertReasonBox');
+      const pendingBtn = document.getElementById('alertPendingBtn');
       const execBtn = document.getElementById('alertQuickExecuteBtn');
 
       if (badge) {
@@ -2487,17 +3198,43 @@
       if (reason) {
         reason.innerHTML = `<strong class="text-blue-300">AI 策略理由：</strong>${s.gtcInstruction}`;
       }
+      if (pendingBtn) {
+        const existingPending = (appState.pendingOrders || []).find(o => o.ticker === s.ticker && o.side === (isSell ? 'SELL' : 'BUY'));
+        if (existingPending) {
+          pendingBtn.textContent = `✕ 撤銷等待中掛單 ($${existingPending.limitPrice.toFixed(2)})`;
+          pendingBtn.onclick = () => {
+            cancelPendingOrder(existingPending.id);
+            closeAlertModal();
+          };
+        } else {
+          pendingBtn.textContent = '📌 我已掛單（等待成交中）';
+          pendingBtn.onclick = () => {
+            if (currentAlertContext) {
+              const ok = addPendingOrder(
+                currentAlertContext.ticker,
+                currentAlertContext.side,
+                currentAlertContext.shares,
+                currentAlertContext.price,
+                '90天 GTC 委託中'
+              );
+              if (ok) closeAlertModal();
+            }
+          };
+        }
+      }
       if (execBtn) {
         execBtn.onclick = () => {
           if (currentAlertContext) {
-            const ok = executeOrderCore(
-              currentAlertContext.ticker,
-              currentAlertContext.side,
-              currentAlertContext.shares,
-              currentAlertContext.price,
-              '從提醒彈窗一鍵同步'
-            );
-            if (ok) closeAlertModal();
+            const ctx = { ...currentAlertContext };
+            const existingPending = (appState.pendingOrders || []).find(o => o.ticker === ctx.ticker && o.side === ctx.side);
+            closeAlertModal();
+            openLedgerModal('trade', {
+              ticker: ctx.ticker,
+              side: ctx.side,
+              shares: ctx.shares,
+              price: ctx.price,
+              pendingOrderId: existingPending ? existingPending.id : ''
+            });
           }
         };
       }
@@ -2693,7 +3430,7 @@
     async function refreshBattleReport() {
       const meta = document.getElementById('battleScanMeta');
       const btn = document.getElementById('btnRefreshBattle');
-      if (meta) meta.textContent = '⏳ 正在向 Finnhub 同步最新真實報價與過去 7 日財經新聞...';
+      if (meta) meta.textContent = '⏳ 正在向 Finnhub 同步最新真實報價、新聞並自動更新有效 GTC 指令...';
       if (btn) btn.disabled = true;
 
       renderBattleGtcAudit();
@@ -2702,31 +3439,47 @@
         fetchFinnhubNews()
       ]);
 
+      // 抓到最新報價後，直接自動替換掉任何已偏離過時的 GTC 操作指令
+      autoRefreshDynamicStrategy();
+      saveState();
+      renderAll();
+
       latestFetchedNews = news;
       renderBattleGtcAudit();
       renderBattleNews(news);
 
       const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
       if (meta) {
-        meta.textContent = `✅ 完成掃描 (${nowStr}) • Finnhub 成功同步 ${quoteCount}/${appState.stocks.length} 檔報價與 ${news.length} 則新聞`;
+        meta.textContent = `✅ 完成掃描 (${nowStr}) • 已同步 ${quoteCount}/${appState.stocks.length} 檔報價、${news.length} 則新聞並自動更新策略指令`;
       }
       if (btn) btn.disabled = false;
     }
 
     function copyBattleReportForAI() {
       const m = computePortfolioMetrics();
+      const pending = getPendingStats();
       const stockLines = appState.stocks.map(s => {
         const pos = s.shares > 0 ? `持有 ${s.shares.toFixed(2)} 股 (均價 $${s.avgCost.toFixed(2)})` : '未持倉';
         return `- ${s.ticker} (${s.name})：現價 $${s.price.toFixed(2)} (${fmtPct(s.dayChangePct)})｜${pos}｜GTC 買 $${s.buyTrigger} / 賣 $${s.sellTrigger} / 損 $${s.stopLoss}`;
       }).join('\n');
 
+      const pendingLines = pending.list.length > 0
+        ? pending.list.map(o => `- [${o.side === 'BUY' ? '買單等待中' : '賣單等待中'}] ${o.ticker} ${o.shares} 股 @ $${o.limitPrice.toFixed(2)}`).join('\n')
+        : '- 無';
+
+      const recentTrades = appState.tradeHistory.slice(0, 5).map(t =>
+        `- ${t.time} ${t.side === 'BUY' ? '買進' : '賣出'} ${t.ticker} ${t.shares} 股 @ $${t.price.toFixed(2)}${typeof t.realizedPnl === 'number' ? ` (已實現 ${fmtSignedUSD(t.realizedPnl)})` : ''}`
+      ).join('\n');
+
       const newsLines = latestFetchedNews.slice(0, 6).map(n => `- [${n.ticker}] ${n.headline}`).join('\n');
 
       const promptText = `請幫我啟動【最新戰況深度複評】（100%現金無槓桿、90天GTC波段策略、目標淨值最大化）：\n` +
-        `目前模擬帳戶總淨值：${fmtUSD(m.netWorth)}｜可用真實現金：${fmtUSD(appState.cash)}｜最大單股佔比：${m.maxStockTicker} ${m.maxSinglePct.toFixed(1)}%\n\n` +
+        `目前模擬帳戶總淨值：${fmtUSD(m.netWorth)}｜可用真實現金：${fmtUSD(appState.cash)}｜掛單預留現金：${fmtUSD(pending.reservedBuyCash)}｜累計已實現損益：${fmtSignedUSD(m.realizedPnl)}｜最大單股：${m.maxStockTicker} ${m.maxSinglePct.toFixed(1)}%\n\n` +
         `【目前觀察清單與最新報價】\n${stockLines}\n\n` +
+        `【目前券商已掛單（等待成交中）】\n${pendingLines}\n\n` +
+        (recentTrades ? `【近期實際成交紀錄】\n${recentTrades}\n\n` : '') +
         (newsLines ? `【Finnhub 最新焦點新聞】\n${newsLines}\n\n` : '') +
-        `請幫我重新評估：\n1. 手上持倉與名單有沒有需要新增或捨棄的個股（維持 2-6 檔）？\n2. 最新的 90 天 GTC 買進／停利／停損掛單指令該如何調整？\n3. 並同步更新到我的「Gold有錢 - AI美股戰情室」網站。`;
+        `請幫我重新評估：\n1. 手上持倉與名單有沒有需要新增或捨棄的個股（維持 2-6 檔）？\n2. 最新的 90 天 GTC 買進／停利／停損掛單指令該如何直接替換更新（並標示哪些可同時掛單）？\n3. 並同步更新到我的「Gold有錢 - AI美股戰情室」網站。`;
 
       try {
         const ta = document.createElement('textarea');
@@ -2738,9 +3491,339 @@
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-        showToast('已複製最新戰況！直接貼到對話框送出即可請 AI 重新健檢換股。', 'success');
+        showToast('已複製最新戰況（含實際成交與等待中掛單）！直接貼到對話框送出給我即可換股複評。', 'success');
       } catch (err) {
         showToast('複製失敗，請手動截圖或輸入最新價格。', 'warn');
+      }
+    }
+
+    // =========================================================================
+    // 11.5 個人虛擬交易帳本彈窗邏輯（登錄實價 / 編輯 / 刪除 / 掛單 / 校準）
+    // =========================================================================
+    function toLocalDatetimeInputValue(dateObj = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function openLedgerModal(tab = 'trade', prefill = null) {
+      const modal = document.getElementById('ledgerModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      const sel = document.getElementById('ledgerTicker');
+      if (sel) {
+        sel.innerHTML = appState.stocks.map(s => `<option value="${s.ticker}">${s.ticker} - ${s.name}</option>`).join('');
+      }
+
+      switchLedgerTab(tab || 'trade');
+      resetLedgerForm();
+
+      if (prefill) {
+        if (prefill.ticker && sel) sel.value = prefill.ticker;
+        if (prefill.side) document.getElementById('ledgerSide').value = prefill.side;
+        if (prefill.shares) document.getElementById('ledgerShares').value = prefill.shares;
+        if (prefill.price) document.getElementById('ledgerPrice').value = Number(prefill.price).toFixed(2);
+        if (prefill.pendingOrderId) document.getElementById('ledgerPendingRefId').value = prefill.pendingOrderId;
+        if (prefill.note) document.getElementById('ledgerNote').value = prefill.note;
+        updateLedgerFormPreview();
+      } else {
+        onLedgerTickerChange();
+      }
+      renderLedgerModal();
+    }
+
+    function closeLedgerModal() {
+      document.getElementById('ledgerModal')?.classList.add('hidden');
+    }
+
+    function switchLedgerTab(tab) {
+      activeLedgerTab = tab;
+      ['trade', 'history', 'calibrate'].forEach(t => {
+        const pane = document.getElementById(`ledgerPane-${t}`);
+        const btn = document.getElementById(`ledgerTabBtn-${t}`);
+        const isActive = t === tab;
+        if (pane) pane.classList.toggle('hidden', !isActive);
+        if (btn) {
+          btn.className = isActive
+            ? 'py-2 rounded-xl font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-400'
+            : 'py-2 rounded-xl font-bold border transition cursor-pointer bg-[#0B0F17] text-slate-300 border-[#1E293B] hover:border-slate-500';
+        }
+      });
+      renderLedgerModal();
+    }
+
+    function resetLedgerForm() {
+      const editEl = document.getElementById('ledgerEditId');
+      const pendRef = document.getElementById('ledgerPendingRefId');
+      const titleEl = document.getElementById('ledgerFormTitle');
+      const cancelBtn = document.getElementById('ledgerCancelEditBtn');
+      const submitBtn = document.getElementById('ledgerSubmitBtn');
+      const savePendBtn = document.getElementById('ledgerSavePendingBtn');
+
+      if (editEl) editEl.value = '';
+      if (pendRef) pendRef.value = '';
+      if (titleEl) titleEl.textContent = '✍️ 登錄實際成交（可自由修改實價與補登日期）';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      if (submitBtn) submitBtn.textContent = '✅ 儲存實際成交並重算資產';
+      if (savePendBtn) savePendBtn.classList.remove('hidden');
+
+      const sharesEl = document.getElementById('ledgerShares');
+      const noteEl = document.getElementById('ledgerNote');
+      const dtEl = document.getElementById('ledgerDateTime');
+      if (sharesEl) sharesEl.value = '';
+      if (noteEl) noteEl.value = '';
+      if (dtEl) dtEl.value = toLocalDatetimeInputValue(new Date());
+      updateLedgerFormPreview();
+    }
+
+    function onLedgerTickerChange() {
+      const tk = document.getElementById('ledgerTicker')?.value;
+      const stock = appState.stocks.find(s => s.ticker === tk);
+      const pxEl = document.getElementById('ledgerPrice');
+      if (stock && pxEl && !document.getElementById('ledgerEditId')?.value) {
+        pxEl.value = stock.price.toFixed(2);
+      }
+      updateLedgerFormPreview();
+    }
+
+    function updateLedgerFormPreview() {
+      const preview = document.getElementById('ledgerFormPreview');
+      if (!preview) return;
+      const tk = document.getElementById('ledgerTicker')?.value;
+      const side = document.getElementById('ledgerSide')?.value;
+      const shares = parseFloat(document.getElementById('ledgerShares')?.value) || 0;
+      const price = parseFloat(document.getElementById('ledgerPrice')?.value) || 0;
+      const total = shares * price;
+      const stock = appState.stocks.find(s => s.ticker === tk);
+
+      let extraLine = '';
+      if (side === 'SELL' && stock && shares > 0 && price > 0) {
+        const estPnl = (price - stock.avgCost) * Math.min(shares, stock.shares);
+        extraLine = `<div>預估本筆已實現損益：<strong class="${estPnl >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">${fmtSignedUSD(estPnl)}</strong>（目前持倉 ${stock.shares.toFixed(2)} 股，均價 $${stock.avgCost.toFixed(2)}）</div>`;
+      } else if (side === 'BUY' && price > 0) {
+        const tpPct = (stock && stock.takeProfitAfterBuyPct) || 6;
+        const tpPx = price * (1 + tpPct / 100);
+        extraLine = `<div>成交後建議補掛 +${tpPct}% GTC 停利賣單：<strong class="text-amber-300">$${tpPx.toFixed(2)}</strong></div>`;
+      }
+
+      preview.innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-400">本筆總金額：</span>
+          <strong class="text-white">${fmtUSD(total)}</strong>
+        </div>
+        ${extraLine}
+      `;
+    }
+
+    function handleLedgerFormSubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById('ledgerEditId').value;
+      const pendingOrderIdToRemove = document.getElementById('ledgerPendingRefId').value;
+      const ticker = document.getElementById('ledgerTicker').value;
+      const side = document.getElementById('ledgerSide').value;
+      const shares = parseFloat(document.getElementById('ledgerShares').value);
+      const price = parseFloat(document.getElementById('ledgerPrice').value);
+      const customDateStr = document.getElementById('ledgerDateTime').value;
+      const note = document.getElementById('ledgerNote').value.trim();
+
+      const ok = addOrUpdateTradeRecord({
+        editId,
+        ticker,
+        side,
+        shares,
+        price,
+        note,
+        customDateStr,
+        pendingOrderIdToRemove
+      });
+      if (ok) {
+        resetLedgerForm();
+        renderLedgerModal();
+      }
+    }
+
+    function saveFormAsPendingOrder() {
+      const ticker = document.getElementById('ledgerTicker').value;
+      const side = document.getElementById('ledgerSide').value;
+      const shares = parseFloat(document.getElementById('ledgerShares').value);
+      const price = parseFloat(document.getElementById('ledgerPrice').value);
+      const note = document.getElementById('ledgerNote').value.trim();
+      if (addPendingOrder(ticker, side, shares, price, note || '90天 GTC 限價單')) {
+        resetLedgerForm();
+        renderLedgerModal();
+      }
+    }
+
+    function editTradeRecord(tradeId) {
+      const t = appState.tradeHistory.find(item => item.id === tradeId);
+      if (!t) return;
+      switchLedgerTab('trade');
+      document.getElementById('ledgerEditId').value = t.id;
+      document.getElementById('ledgerPendingRefId').value = '';
+      document.getElementById('ledgerTicker').value = t.ticker;
+      document.getElementById('ledgerSide').value = t.side;
+      document.getElementById('ledgerShares').value = t.shares;
+      document.getElementById('ledgerPrice').value = Number(t.price).toFixed(2);
+      document.getElementById('ledgerDateTime').value = toLocalDatetimeInputValue(new Date(t.timestamp || Date.now()));
+      document.getElementById('ledgerNote').value = t.note || '';
+
+      document.getElementById('ledgerFormTitle').textContent = `✏️ 正在編輯 ${t.ticker} 交易紀錄`;
+      document.getElementById('ledgerCancelEditBtn').classList.remove('hidden');
+      document.getElementById('ledgerSubmitBtn').textContent = '💾 儲存修改並重新精算帳本';
+      document.getElementById('ledgerSavePendingBtn').classList.add('hidden');
+      updateLedgerFormPreview();
+    }
+
+    function deleteTradeRecord(tradeId) {
+      const idx = appState.tradeHistory.findIndex(t => t.id === tradeId);
+      if (idx === -1) return;
+      const removed = appState.tradeHistory[idx];
+      appState.tradeHistory.splice(idx, 1);
+      recalculatePortfolioFromLedger(appState);
+      autoRefreshDynamicStrategy();
+      saveState();
+      renderAll();
+      renderLedgerModal();
+      showToast(`已刪除 ${removed.ticker} (${removed.side === 'BUY' ? '買進' : '賣出'} ${removed.shares} 股) 並重新精算淨值與均價。`, 'info');
+    }
+
+    function handleCalibrationSubmit(event) {
+      event.preventDefault();
+      const newCash = parseFloat(document.getElementById('calCashInput').value);
+      if (isNaN(newCash) || newCash < 0) {
+        showToast('請輸入有效的可用現金數字。', 'warn');
+        return;
+      }
+
+      const newPositions = {};
+      appState.stocks.forEach(s => {
+        const sh = parseFloat(document.getElementById(`cal-shares-${s.ticker}`)?.value) || 0;
+        const avg = parseFloat(document.getElementById(`cal-avg-${s.ticker}`)?.value) || 0;
+        if (sh > 0) {
+          newPositions[s.ticker] = { shares: Number(sh.toFixed(5)), avgCost: Number((avg > 0 ? avg : s.price).toFixed(4)) };
+        }
+      });
+
+      // 將過去交易標記為校準前歷史紀錄（保留查看但不再重複加減），以最新券商數值作為新基準
+      appState.tradeHistory.forEach(t => { t.activeSinceCalibration = false; });
+      appState.baseline = {
+        cash: Number(newCash.toFixed(2)),
+        calibratedAt: new Date().toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        positions: newPositions
+      };
+
+      recalculatePortfolioFromLedger(appState);
+      autoRefreshDynamicStrategy();
+      saveState();
+      renderAll();
+      renderLedgerModal();
+      showToast('🎯 已成功校準為最新券商現金與持倉現況！', 'success');
+    }
+
+    function renderLedgerModal() {
+      const m = computePortfolioMetrics();
+      const pending = getPendingStats();
+
+      const kCash = document.getElementById('ledgerKpiCash');
+      const kPend = document.getElementById('ledgerKpiPending');
+      const kReal = document.getElementById('ledgerKpiRealized');
+      const pendNote = document.getElementById('ledgerPendingReservedNote');
+
+      if (kCash) kCash.textContent = `${fmtUSD(m.cash)} / ${fmtUSD(pending.reservedBuyCash)}`;
+      if (kPend) kPend.textContent = `${pending.list.length} 筆`;
+      if (kReal) {
+        kReal.textContent = fmtSignedUSD(m.realizedPnl);
+        kReal.className = `text-xs sm:text-sm font-bold mt-0.5 ${m.realizedPnl > 0 ? 'text-[#00D084]' : (m.realizedPnl < 0 ? 'text-[#FF4D4F]' : 'text-white')}`;
+      }
+      if (pendNote) pendNote.textContent = `預留現金 ${fmtUSD(pending.reservedBuyCash)} ｜ 剩餘可掛 ${fmtUSD(pending.freeCashForNewOrders)}`;
+
+      // 1. 渲染等待中掛單列表
+      const pendListEl = document.getElementById('ledgerPendingList');
+      if (pendListEl) {
+        if (pending.list.length === 0) {
+          pendListEl.innerHTML = `<div class="text-slate-500 text-center py-2">目前沒有登記中的等待成交掛單。若已在券商送出 90 天 GTC 限價單，可在策略卡片點「📌 我已掛單」。</div>`;
+        } else {
+          pendListEl.innerHTML = pending.list.map(o => {
+            const st = appState.stocks.find(s => s.ticker === o.ticker);
+            const curPx = st ? st.price : o.limitPrice;
+            const hit = (o.side === 'BUY' && curPx <= o.limitPrice) || (o.side === 'SELL' && curPx >= o.limitPrice);
+            return `
+              <div class="p-2.5 rounded-lg bg-[#121926] border ${hit ? 'border-emerald-500/60' : 'border-[#1E293B]'} flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5 font-mono">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${o.side === 'BUY' ? 'bg-emerald-500/20 text-[#00D084]' : 'bg-amber-500/20 text-amber-300'}">${o.side === 'BUY' ? '限價買進' : '限價賣出'}</span>
+                    <strong class="text-white">${o.ticker}</strong>
+                    <span class="text-slate-200">${o.shares} 股 @ $${o.limitPrice.toFixed(2)}</span>
+                    <span class="text-slate-400">(${fmtUSD(o.shares * o.limitPrice)})</span>
+                  </div>
+                  <div class="text-[10px] font-sans ${hit ? 'text-[#00D084] font-bold' : 'text-slate-400'}">
+                    ${hit ? `🔔 現價 $${curPx.toFixed(2)} 已觸及掛單價！請確認是否成交` : `目前市價 $${curPx.toFixed(2)} • 登記於 ${o.createdAt}`}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openLedgerModal('trade', { ticker: '${o.ticker}', side: '${o.side}', shares: ${o.shares}, price: ${o.limitPrice}, pendingOrderId: '${o.id}', note: 'GTC 掛單成交' })" class="px-2.5 py-1 rounded-lg bg-[#00D084] hover:bg-emerald-400 text-slate-950 font-bold text-[11px] cursor-pointer">
+                    ✅ 成交改實價
+                  </button>
+                  <button onclick="cancelPendingOrder('${o.id}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-[11px] cursor-pointer">
+                    撤單
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. 渲染完整交易紀錄管理（含編輯 / 刪除按鈕）
+      const histEl = document.getElementById('ledgerHistoryCards');
+      if (histEl) {
+        if (appState.tradeHistory.length === 0) {
+          histEl.innerHTML = `<div class="p-6 text-center text-slate-500 bg-[#0B0F17] border border-[#1E293B] rounded-xl">尚未有任何成交紀錄。點上方「＋ 補登一筆」即可記錄你的真實券商成交！</div>`;
+        } else {
+          histEl.innerHTML = appState.tradeHistory.map(t => {
+            const isLegacy = t.activeSinceCalibration === false;
+            return `
+              <div class="p-3 rounded-xl bg-[#0B0F17] border border-[#1E293B] flex flex-wrap items-center justify-between gap-2 ${isLegacy ? 'opacity-65' : ''}">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 font-mono flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.side === 'BUY' ? 'bg-emerald-500/20 text-[#00D084]' : 'bg-amber-500/20 text-amber-300'}">${t.side === 'BUY' ? '買進' : '賣出'}</span>
+                    <strong class="text-white text-sm">${t.ticker}</strong>
+                    <span class="text-slate-200">${Number(t.shares).toFixed(t.shares % 1 === 0 ? 0 : 3)} 股 @ $${Number(t.price).toFixed(2)}</span>
+                    <span class="text-slate-400">(${fmtUSD(t.amount)})</span>
+                    ${typeof t.realizedPnl === 'number' ? `<span class="font-bold ${t.realizedPnl >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]'}">已實現 ${fmtSignedUSD(t.realizedPnl)}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    ${t.time} ${isLegacy ? '• [校準前歷史]' : ''} ${t.note ? `• ${t.note}` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${!isLegacy ? `<button onclick="editTradeRecord('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-[11px] font-bold cursor-pointer">✏️ 編輯</button>` : ''}
+                  <button onclick="deleteTradeRecord('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-[11px] font-bold cursor-pointer">🗑️ 刪除</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 3. 渲染校準表單
+      const calCash = document.getElementById('calCashInput');
+      const calList = document.getElementById('calPositionsList');
+      if (activeLedgerTab === 'calibrate' && calCash && calList) {
+        calCash.value = Number(appState.cash).toFixed(2);
+        calList.innerHTML = appState.stocks.map(s => `
+          <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-lg bg-[#121926] border border-[#1E293B]">
+            <div class="col-span-3 font-mono font-bold text-white">${s.ticker}</div>
+            <div class="col-span-4">
+              <label class="block text-[9px] text-slate-400">持倉股數</label>
+              <input type="number" step="0.00001" id="cal-shares-${s.ticker}" value="${Number(s.shares).toFixed(s.shares % 1 === 0 ? 0 : 5)}" class="w-full bg-[#0B0F17] border border-[#1E293B] rounded px-2 py-1 text-white font-mono text-xs" />
+            </div>
+            <div class="col-span-5">
+              <label class="block text-[9px] text-slate-400">持有均價 ($)</label>
+              <input type="number" step="0.01" id="cal-avg-${s.ticker}" value="${Number(s.avgCost).toFixed(2)}" class="w-full bg-[#0B0F17] border border-[#1E293B] rounded px-2 py-1 text-white font-mono text-xs" />
+            </div>
+          </div>
+        `).join('');
       }
     }
 
