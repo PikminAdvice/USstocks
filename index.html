@@ -2,7 +2,15 @@
 <html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI美股戰情室" />
+  <meta name="theme-color" content="#0B0F17" />
+  <!-- 主畫面 APP 圖示（將剛生成的圖片裁成正方形並命名為 icon.png 放在同資料夾即可自動讀取） -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
   <title>AI 美股模擬投資戰情室 | 100% 現金無槓桿波段決策系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,8 +73,8 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-500/30 selection:text-blue-200">
 
-  <!-- 精簡版頂部狀態與工具列（專為手機版單行優化） -->
-  <header class="sticky top-0 z-30 bg-[#0B0F17]/95 backdrop-blur border-b border-[#1E293B]">
+  <!-- 精簡版頂部狀態與工具列（專為手機版單行與 iPhone 瀏海安全區優化） -->
+  <header class="sticky top-0 z-30 bg-[#0B0F17]/95 backdrop-blur border-b border-[#1E293B]" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-[1440px] mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
       <!-- 左側：品牌與時間（已移除「基準時間：」字樣） -->
       <div class="flex items-center gap-2.5 min-w-0">
