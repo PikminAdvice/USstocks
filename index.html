@@ -52,7 +52,7 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
-    /* iOS 主畫面 PWA 安全區防護：避免被頂部動態島與系統漸層模糊遮擋 */
+    /* iOS 主畫面 PWA 安全區防護：徹底避開頂部動態島與系統漸層黑霧區 */
     .pwa-header {
       padding-top: var(--sat);
     }
@@ -65,12 +65,21 @@
       padding-bottom: calc(var(--sab) + 16px);
       padding-left: 12px;
     }
-    /* 若目前主畫面圖示仍處於 iOS 半透明延伸模式（safe-area-top > 20px），自動多預留系統模糊帶高度 */
-    html.ios-translucent-fix .pwa-header {
-      padding-top: calc(var(--sat) + 34px);
+    /* 主畫面全螢幕模式一律在頂部多預留 52px 純色淨空，確保標題與彈窗完全落在系統黑霧下方 */
+    @media all and (display-mode: standalone) {
+      .pwa-header {
+        padding-top: calc(var(--sat) + 52px);
+      }
+      .pwa-modal-overlay {
+        padding-top: calc(var(--sat) + 56px);
+        padding-bottom: calc(var(--sab) + 20px);
+      }
     }
-    html.ios-translucent-fix .pwa-modal-overlay {
-      padding-top: calc(var(--sat) + 44px);
+    html.ios-pwa-clearance .pwa-header {
+      padding-top: calc(var(--sat) + 52px);
+    }
+    html.ios-pwa-clearance .pwa-modal-overlay {
+      padding-top: calc(var(--sat) + 56px);
       padding-bottom: calc(var(--sab) + 20px);
     }
 
@@ -107,24 +116,24 @@
 
   <!-- 精簡版頂部狀態與工具列（手機版採雙排清爽佈局，改用實色背景並自動避開 iPhone 動態島與系統模糊區） -->
   <header class="sticky top-0 z-30 bg-[#0B0F17] border-b border-[#1E293B] pwa-header">
-    <div class="max-w-[1440px] mx-auto px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-      <!-- 第一排（桌機左側）：專屬圖示 + Gold有錢系統名稱 + Finnhub 連線狀態 -->
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-[1440px] mx-auto px-3.5 pt-2 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <!-- 第一排（桌機左側）：滿版放大版專屬圖示 + Gold有錢系統名稱 + Finnhub 連線狀態 -->
+      <div class="flex items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
         <img
           src="https://pikminadvice.github.io/USstocks/icon.png"
           alt="Gold有錢 APP 圖示"
           onerror="this.onerror=null;this.src='https://placehold.co/72x72/121926/F59E0B?text=GOLD';"
-          class="w-10 h-10 shrink-0 rounded-xl object-cover border border-amber-400/40 shadow-lg shadow-amber-500/15 bg-[#121926]"
+          class="w-14 h-14 sm:w-12 sm:h-12 shrink-0 rounded-2xl object-cover border-2 border-amber-400/50 shadow-lg shadow-amber-500/20 bg-[#121926]"
         />
-        <div class="min-w-0 flex-1">
-          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate leading-snug">
+        <div class="min-w-0 flex-1 flex flex-col justify-center">
+          <h1 class="w-full flex items-baseline justify-between sm:justify-start sm:gap-1.5 font-bold tracking-wide leading-tight whitespace-nowrap text-[clamp(1.22rem,5.4vw,1.55rem)] sm:text-xl">
             <span class="bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent">Gold有錢</span>
-            <span class="text-slate-500 font-normal mx-1">-</span>
+            <span class="text-slate-500 font-normal">-</span>
             <span class="text-white">AI美股戰情室</span>
           </h1>
-          <p class="text-[11px] text-slate-400 font-mono truncate flex items-center gap-1.5 mt-0.5">
-            <span id="lastSyncTime" class="text-slate-300">Finnhub 連線中...</span>
-            <span id="apiStatusPill" class="px-1.5 py-0.2 rounded text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/30">SYNC</span>
+          <p class="w-full text-[13px] sm:text-xs text-slate-400 font-mono flex items-center justify-between sm:justify-start gap-2 mt-1.5">
+            <span id="lastSyncTime" class="text-slate-300 truncate">Finnhub 連線中...</span>
+            <span id="apiStatusPill" class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-blue-500/20 text-blue-300 border border-blue-500/30">SYNC</span>
           </p>
         </div>
       </div>
@@ -703,19 +712,13 @@
 
   <script>
     // =========================================================================
-    // 0. 自動偵測 iOS 主畫面半透明狀態列模糊帶並套用安全間距修正
+    // 0. 自動偵測 iOS 主畫面全螢幕模式並強制套用頂部黑霧淨空修正
     // =========================================================================
     function applyIosSafeAreaFix() {
       try {
         const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-        if (!isStandalone) return;
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top, 0px);visibility:hidden;pointer-events:none;';
-        document.body.appendChild(probe);
-        const sat = probe.getBoundingClientRect().height || 0;
-        document.body.removeChild(probe);
-        if (sat > 20) {
-          document.documentElement.classList.add('ios-translucent-fix');
+        if (isStandalone) {
+          document.documentElement.classList.add('ios-pwa-clearance');
         }
       } catch (e) {}
     }
@@ -1123,10 +1126,10 @@
       if (pillEl) {
         pillEl.textContent = badgeText;
         const styles = {
-          live: 'px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/20 text-[#00D084] border border-emerald-500/30',
-          sync: 'px-1.5 py-0.2 rounded text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/30',
-          paused: 'px-1.5 py-0.2 rounded text-[10px] bg-slate-700/60 text-slate-300 border border-slate-600',
-          warn: 'px-1.5 py-0.2 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30'
+          live: 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-emerald-500/20 text-[#00D084] border border-emerald-500/30',
+          sync: 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-blue-500/20 text-blue-300 border border-blue-500/30',
+          paused: 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-slate-700/60 text-slate-300 border border-slate-600',
+          warn: 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-amber-500/20 text-amber-300 border border-amber-500/30'
         };
         pillEl.className = styles[badgeType] || styles.sync;
       }
