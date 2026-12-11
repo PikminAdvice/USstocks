@@ -65,21 +65,21 @@
       padding-bottom: calc(var(--sab) + 16px);
       padding-left: 12px;
     }
-    /* 主畫面全螢幕模式一律在頂部多預留 52px 純色淨空，確保標題與彈窗完全落在系統黑霧下方 */
+    /* 主畫面全螢幕模式精準微調頂部淨空，剛好避開系統黑霧且不留多餘空白 */
     @media all and (display-mode: standalone) {
       .pwa-header {
-        padding-top: calc(var(--sat) + 52px);
+        padding-top: calc(var(--sat) + 14px);
       }
       .pwa-modal-overlay {
-        padding-top: calc(var(--sat) + 56px);
+        padding-top: calc(var(--sat) + 20px);
         padding-bottom: calc(var(--sab) + 20px);
       }
     }
     html.ios-pwa-clearance .pwa-header {
-      padding-top: calc(var(--sat) + 52px);
+      padding-top: calc(var(--sat) + 14px);
     }
     html.ios-pwa-clearance .pwa-modal-overlay {
-      padding-top: calc(var(--sat) + 56px);
+      padding-top: calc(var(--sat) + 20px);
       padding-bottom: calc(var(--sab) + 20px);
     }
 
@@ -116,7 +116,7 @@
 
   <!-- 精簡版頂部狀態與工具列（手機版採雙排清爽佈局，改用實色背景並自動避開 iPhone 動態島與系統模糊區） -->
   <header class="sticky top-0 z-30 bg-[#0B0F17] border-b border-[#1E293B] pwa-header">
-    <div class="max-w-[1440px] mx-auto px-3.5 pt-2 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+    <div class="max-w-[1440px] mx-auto px-3.5 pt-1.5 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
       <!-- 第一排（桌機左側）：滿版放大版專屬圖示 + Gold有錢系統名稱 + Finnhub 連線狀態 -->
       <div class="flex items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
         <img
