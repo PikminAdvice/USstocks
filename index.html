@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="AI美股戰情室" />
   <meta name="theme-color" content="#0B0F17" />
   <!-- 主畫面 APP 圖示（將剛生成的圖片裁成正方形並命名為 icon.png 放在同資料夾即可自動讀取） -->
@@ -40,6 +40,10 @@
     }
   </script>
   <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
     * { box-sizing: border-box; }
     body {
       background-color: #0B0F17;
@@ -47,6 +51,29 @@
       font-feature-settings: "tnum" on, "lnum" on;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* iOS 主畫面 PWA 安全區防護：避免被頂部動態島與系統漸層模糊遮擋 */
+    .pwa-header {
+      padding-top: var(--sat);
+    }
+    .pwa-main {
+      padding-bottom: calc(var(--sab) + 28px);
+    }
+    .pwa-modal-overlay {
+      padding-top: calc(var(--sat) + 16px);
+      padding-right: 12px;
+      padding-bottom: calc(var(--sab) + 16px);
+      padding-left: 12px;
+    }
+    /* 若目前主畫面圖示仍處於 iOS 半透明延伸模式（safe-area-top > 20px），自動多預留系統模糊帶高度 */
+    html.ios-translucent-fix .pwa-header {
+      padding-top: calc(var(--sat) + 34px);
+    }
+    html.ios-translucent-fix .pwa-modal-overlay {
+      padding-top: calc(var(--sat) + 44px);
+      padding-bottom: calc(var(--sab) + 20px);
+    }
+
     /* 自訂捲軸 */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0B0F17; }
@@ -73,8 +100,8 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-500/30 selection:text-blue-200">
 
-  <!-- 精簡版頂部狀態與工具列（專為手機版單行與 iPhone 瀏海安全區優化） -->
-  <header class="sticky top-0 z-30 bg-[#0B0F17]/95 backdrop-blur border-b border-[#1E293B]" style="padding-top: env(safe-area-inset-top);">
+  <!-- 精簡版頂部狀態與工具列（改用實色背景並自動避開 iPhone 動態島與系統模糊區） -->
+  <header class="sticky top-0 z-30 bg-[#0B0F17] border-b border-[#1E293B] pwa-header">
     <div class="max-w-[1440px] mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
       <!-- 左側：品牌與時間（已移除「基準時間：」字樣） -->
       <div class="flex items-center gap-2.5 min-w-0">
@@ -115,14 +142,14 @@
   </header>
 
   <!-- 頂部通知橫幅（替代 alert） -->
-  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-[#121926] border border-blue-500/50 shadow-2xl p-4 flex items-start gap-3 transition-all">
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md bg-[#121926] border border-blue-500/50 rounded-xl shadow-2xl p-4 flex items-start gap-3 transition-all" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);">
     <div id="toastIcon" class="text-lg">ℹ️</div>
     <div class="flex-1 text-xs leading-relaxed text-slate-200" id="toastMessage"></div>
     <button onclick="hideToast()" class="text-slate-400 hover:text-white text-sm">✕</button>
   </div>
 
   <!-- 主容器 -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 pt-5 pwa-main">
 
     <!-- ======================================================================= -->
     <!-- 排版 1：完整戰情總覽（四大 KPI + 監視清單 + 六維度 AI 診斷 + 模擬下單器） -->
@@ -507,10 +534,10 @@
   </main>
 
   <!-- 關鍵買賣點觸發提醒彈窗 (Pop-Up Alert Modal) -->
-  <div id="alertModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#121926] border-2 border-amber-500 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+  <div id="alertModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center pwa-modal-overlay">
+    <div class="bg-[#121926] border-2 border-amber-500 rounded-2xl max-w-lg w-full max-h-full flex flex-col shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
       <!-- 彈窗頂部警示條 -->
-      <div id="alertModalHeader" class="px-5 py-3.5 bg-gradient-to-r from-amber-500/25 via-amber-500/10 to-transparent border-b border-amber-500/30 flex items-center justify-between">
+      <div id="alertModalHeader" class="px-5 py-3.5 bg-gradient-to-r from-amber-500/25 via-amber-500/10 to-transparent border-b border-amber-500/30 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="text-2xl">🚨</span>
           <div>
@@ -518,11 +545,11 @@
             <h3 id="alertModalTitle" class="text-base font-bold text-white mt-0.5">MU 達到減碼鎖利目標區！</h3>
           </div>
         </div>
-        <button onclick="closeAlertModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+        <button onclick="closeAlertModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">✕</button>
       </div>
 
       <!-- 彈窗核心內容與虛擬帳戶下單指示 -->
-      <div class="p-5 space-y-4 text-xs">
+      <div class="p-5 space-y-4 text-xs overflow-y-auto flex-1">
         <div id="alertPriceSummary" class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#0B0F17] border border-[#1E293B] font-mono text-center">
           <!-- 動態填入 -->
         </div>
@@ -553,11 +580,11 @@
   </div>
 
   <!-- 新增觀察股彈窗 -->
-  <div id="addStockModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#121926] border border-[#1E293B] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+  <div id="addStockModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center pwa-modal-overlay">
+    <div class="bg-[#121926] border border-[#1E293B] rounded-2xl max-w-md w-full max-h-full overflow-y-auto p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-[#1E293B] pb-3">
         <h3 class="text-base font-bold text-white">新增監視美股（維持 2–6 檔精選原則）</h3>
-        <button onclick="toggleAddStockModal(false)" class="text-slate-400 hover:text-white">✕</button>
+        <button onclick="toggleAddStockModal(false)" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
       </div>
       <form onsubmit="handleAddStock(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
@@ -589,26 +616,26 @@
           <input type="text" id="newCatalyst" required placeholder="例如: CoWoS 產能滿載，回測 20MA 支撐波段買進" class="w-full bg-[#0B0F17] border border-[#1E293B] rounded-lg px-3 py-2 text-white" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="toggleAddStockModal(false)" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300">取消</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">加入監視清單</button>
+          <button type="button" onclick="toggleAddStockModal(false)" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 cursor-pointer">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer">加入監視清單</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 最新戰況巡檢彈窗（Finnhub 即時重掃 + 真實新聞 + 90天 GTC 健檢 + 一鍵呼叫 AI 深度換股） -->
-  <div id="battleReportModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-[#121926] border border-amber-500/50 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+  <!-- 最新戰況巡檢彈窗（已套用安全區間距，不會再被頂部遮擋或模糊） -->
+  <div id="battleReportModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center pwa-modal-overlay">
+    <div class="bg-[#121926] border border-amber-500/50 rounded-2xl max-w-2xl w-full max-h-full flex flex-col shadow-2xl overflow-hidden">
       <!-- 彈窗標頭 -->
-      <div class="px-5 py-3.5 bg-gradient-to-r from-amber-500/20 via-[#162033] to-[#121926] border-b border-[#1E293B] flex items-center justify-between gap-2 shrink-0">
-        <div>
+      <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-amber-500/20 via-[#162033] to-[#121926] border-b border-[#1E293B] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
             <span class="text-lg">📡</span>
-            <h3 class="text-base font-bold text-white">最新戰況即時掃描與換股健檢</h3>
+            <h3 class="text-base font-bold text-white truncate">最新戰況即時掃描與換股健檢</h3>
           </div>
-          <p id="battleScanMeta" class="text-[11px] font-mono text-slate-400 mt-0.5">正在連線 Finnhub 取得最新真實報價與美股新聞...</p>
+          <p id="battleScanMeta" class="text-[11px] font-mono text-slate-400 mt-0.5 leading-snug">正在連線 Finnhub 取得最新真實報價與美股新聞...</p>
         </div>
-        <button onclick="closeBattleReportModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+        <button onclick="closeBattleReportModal()" class="text-slate-400 hover:text-white text-lg px-2 shrink-0 cursor-pointer">✕</button>
       </div>
 
       <!-- 彈窗主體（可捲動） -->
@@ -625,9 +652,9 @@
 
         <!-- 2. 即時風控與 90 天 GTC 掛單體檢摘要 -->
         <div class="bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between border-b border-[#1E293B] pb-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-[#1E293B] pb-2">
             <span class="font-bold text-amber-300">⚡ 即時持倉健檢與 90 天 GTC 掛單指令</span>
-            <span id="battleNetWorthPill" class="font-mono text-white font-bold">$53,830.55</span>
+            <span id="battleNetWorthPill" class="font-mono text-white font-bold text-[11px] sm:text-xs">$53,830.55</span>
           </div>
           <div id="battleGtcAuditList" class="space-y-2">
             <!-- JS 動態產生 -->
@@ -662,6 +689,24 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. 自動偵測 iOS 主畫面半透明狀態列模糊帶並套用安全間距修正
+    // =========================================================================
+    function applyIosSafeAreaFix() {
+      try {
+        const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+        if (!isStandalone) return;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top, 0px);visibility:hidden;pointer-events:none;';
+        document.body.appendChild(probe);
+        const sat = probe.getBoundingClientRect().height || 0;
+        document.body.removeChild(probe);
+        if (sat > 20) {
+          document.documentElement.classList.add('ios-translucent-fix');
+        }
+      } catch (e) {}
+    }
+
     // =========================================================================
     // 1. 初始基準數據與本機狀態引擎 (整合 Finnhub 真實即時報價引擎)
     // =========================================================================
@@ -852,7 +897,6 @@
           return JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
 
-        // 防護補齊可能缺少的欄位（如 history30d、scores 等）
         parsed.stocks = parsed.stocks.map(s => {
           const fallback = DEFAULT_STATE.stocks.find(d => d.ticker === s.ticker);
           const safeHistory = (Array.isArray(s.history30d) && s.history30d.length >= 2)
@@ -920,7 +964,6 @@
         const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(stock.ticker)}&token=${encodeURIComponent(token)}`);
         if (!res.ok) return false;
         const data = await res.json();
-        // 防護：確保 Finnhub 回傳有效大於 0 的真實價格，避免覆蓋成 0
         if (data && typeof data.c === 'number' && data.c > 0) {
           const oldPrice = stock.price;
           stock.price = Number(data.c.toFixed(2));
@@ -1026,9 +1069,7 @@
               updateSyncHeaderStatus(`Finnhub 即時 ${nowStr}`, 'LIVE WS', 'live');
               renderAll();
             }
-          } catch (e) {
-            // 忽略 ping 或非交易訊息
-          }
+          } catch (e) {}
         });
 
         finnhubSocket.addEventListener('close', () => {
@@ -1072,7 +1113,6 @@
 
       fetchAllFinnhubQuotes(true);
       connectFinnhubWS();
-      // 每 30 秒以 REST 輔助校正（確保盤前/盤後或無成交時段依然準確，且遠低於 60 次/分限制）
       finnhubRestTimer = setInterval(() => {
         const t = document.getElementById('liveStreamToggle');
         if (t && t.checked) fetchAllFinnhubQuotes(true);
@@ -1128,7 +1168,6 @@
       }
     }
 
-    // 聲音開關已移除，保留靜默空函式避免呼叫錯誤
     function playAlertSound() {}
 
     // =========================================================================
@@ -1199,7 +1238,6 @@
       document.getElementById('kpiAvailableCash').textContent = fmtUSD(appState.cash);
       document.getElementById('kpiHoldingsValue').textContent = fmtUSD(m.holdingsValue);
 
-      // 倉位與集中度條
       document.getElementById('allocationRatioText').textContent = `${m.holdingsPct.toFixed(1)}% / ${m.cashPct.toFixed(1)}%`;
       document.getElementById('holdingsBar').style.width = `${Math.min(100, m.holdingsPct)}%`;
       document.getElementById('cashBar').style.width = `${Math.max(0, m.cashPct)}%`;
@@ -1218,7 +1256,6 @@
         document.getElementById('maxSingleBar').className = 'bg-[#00D084] h-full transition-all duration-500';
       }
 
-      // 動態更新優先行動卡
       const mu = appState.stocks.find(s => s.ticker === 'MU');
       const priorityBox = document.getElementById('topPriorityAction');
       if (mu && mu.shares > 40) {
@@ -1237,20 +1274,12 @@
         `;
       }
 
-      // 2. 渲染監視清單
       renderWatchlist(m.netWorth);
-
-      // 3. 渲染右側六維度診斷面板
       renderDiagnosticPanel();
-
-      // 4. 更新下單器下拉選單與預覽
       syncOrderFormSelect();
       updateOrderPreview();
-
-      // 5. 渲染交易紀錄
       renderTradeHistory();
 
-      // 6. 同步更新目前啟用的排版視圖
       if (appState.activeLayout === 2) renderLayout2();
       if (appState.activeLayout === 3) renderLayout3();
       if (appState.activeLayout === 4) renderLayout4();
@@ -1290,7 +1319,6 @@
         const daySign = s.dayChangePct >= 0 ? '+' : '';
         const dayColor = s.dayChangePct >= 0 ? 'text-[#00D084]' : 'text-[#FF4D4F]';
 
-        // 判斷是否接近或觸發買賣點
         let triggerStatusHtml = '';
         if (s.shares > 0 && s.price >= s.sellTrigger) {
           triggerStatusHtml = `<span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-950">🔥 已達停利/減碼區</span>`;
@@ -1301,7 +1329,6 @@
         return `
           <div id="row-${s.ticker}" onclick="selectStock('${s.ticker}')" class="p-4 transition cursor-pointer ${isSelected ? 'bg-[#172033] border-l-4 border-l-blue-500' : 'hover:bg-[#172033]/50 border-l-4 border-l-transparent'}">
             <div class="flex flex-wrap items-start justify-between gap-3">
-              <!-- 左側：代號、名稱、評級與持倉狀態 -->
               <div class="space-y-1.5 min-w-[200px] flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-mono font-bold text-base text-white">${s.ticker}</span>
@@ -1326,7 +1353,6 @@
                 `}
               </div>
 
-              <!-- 右側：可手動同步的即時現價輸入框與操作鈕 -->
               <div class="flex items-center gap-3">
                 <div class="text-right">
                   <div class="flex items-center justify-end gap-1">
@@ -1359,7 +1385,6 @@
               </div>
             </div>
 
-            <!-- 底部 90 天 GTC 關鍵價位防線條 -->
             <div class="mt-2.5 pt-2 border-t border-[#1E293B]/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
               <div class="flex flex-wrap items-center gap-3">
                 <span class="text-[#00D084]">GTC買進：$${s.buyTrigger.toFixed(2)}</span>
@@ -1413,7 +1438,6 @@
           </div>
         </div>
 
-        <!-- 90 天 GTC 具體操作戰術盒 -->
         <div class="p-3 bg-[#0B0F17] border border-amber-500/35 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-amber-300">🎯 90 天 GTC 波段執行策略</span>
@@ -1424,7 +1448,6 @@
           <p class="text-xs text-slate-200 leading-relaxed">${s.gtcInstruction}</p>
         </div>
 
-        <!-- 六大權威指標評分條 -->
         <div class="space-y-2">
           <div class="text-xs font-bold text-slate-300">📊 六大權威指標深度評分</div>
           <div class="space-y-2">
@@ -1445,7 +1468,6 @@
           </div>
         </div>
 
-        <!-- 最新時事催化劑與技術均線摘要 -->
         <div class="space-y-2 pt-2 border-t border-[#1E293B] text-xs">
           <div>
             <span class="font-bold text-blue-300">📰 最新財報與催化劑：</span>
@@ -1548,7 +1570,6 @@
           </div>
         </div>
 
-        <!-- 券商 App 照抄六宮格 -->
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono text-xs">
           <div class="bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3">
             <div class="text-[11px] text-slate-400 font-sans">1. 股票代號</div>
@@ -1590,7 +1611,6 @@
         </div>
       `;
 
-      // 後續佇列卡片
       const queueStocks = appState.stocks.filter(s => s.ticker !== primaryStock.ticker);
       document.getElementById('l2QueueList').innerHTML = queueStocks.map((s, idx) => {
         const isHoldOff = s.rating === '暫緩觀察';
@@ -1651,7 +1671,6 @@
     }
 
     function renderLayout3() {
-      // 1. 渲染股票切換 Tabs
       const tabsEl = document.getElementById('chartTickerTabs');
       tabsEl.innerHTML = appState.stocks.map(s => {
         const active = s.ticker === chartSelectedTicker;
@@ -1667,13 +1686,8 @@
         updateTradingViewChart(activeStock);
       }
 
-      // 2. 渲染雙圓餅圖（目前實際配置 vs 目標再平衡配置）
       renderAllocationDonuts();
-
-      // 3. 渲染五檔 AI 評分 vs 目標獲利柱狀圖
       renderMetricBars();
-
-      // 4. 渲染帳戶淨值成長曲線
       renderEquityCurveCanvas();
     }
 
@@ -1683,7 +1697,6 @@
     }
 
     function updateTradingViewChart(stock) {
-      // 更新 GTC 防線對照數據條（每次報價跳動皆即時更新，不重載 iframe）
       document.getElementById('trendChartLegend').innerHTML = `
         <span class="text-white font-bold">現價 $${stock.price.toFixed(2)}</span>
         <span class="text-[#00D084]">GTC買進 $${stock.buyTrigger.toFixed(2)}</span>
@@ -1694,7 +1707,6 @@
         <strong class="text-white">${stock.ticker} K線對照策略：</strong> ${stock.gtcInstruction}
       `;
 
-      // 僅在標的或時間週期改變時才重載 TradingView iframe，避免即時跳動造成閃爍
       const tvKey = `${stock.ticker}_${tvSelectedInterval}`;
       if (tvKey === lastLoadedTvKey) return;
       lastLoadedTvKey = tvKey;
@@ -1832,7 +1844,6 @@
 
       ctx.clearRect(0, 0, width, height);
 
-      // 水平參考線
       ctx.strokeStyle = '#1E293B';
       ctx.lineWidth = 1;
       for (let i = 0; i <= 3; i++) {
@@ -1843,7 +1854,6 @@
         ctx.stroke();
       }
 
-      // 實線段（已實現歷史至目前）
       ctx.beginPath();
       for (let i = 0; i < 4; i++) {
         const x = getX(i);
@@ -1855,7 +1865,6 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // 虛線段（目標推演）
       ctx.save();
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -1866,7 +1875,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 節點與數值標籤
       ctx.font = '11px "JetBrains Mono", monospace';
       points.forEach((pt, idx) => {
         const x = getX(idx);
@@ -1890,7 +1898,6 @@
       badge.textContent = `${sign}${fmtUSD(m.vsInitial)} (${sign}${m.vsInitialPct.toFixed(2)}%)`;
     }
 
-    // 視窗縮放時重繪 Canvas
     window.addEventListener('resize', () => {
       if (appState.activeLayout === 3) renderLayout3();
     });
@@ -1946,7 +1953,6 @@
         riskBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-[#00D084] border border-emerald-500/30';
       }
 
-      // 頂部最優先行動條
       const mu = appState.stocks.find(s => s.ticker === 'MU');
       const avgo = appState.stocks.find(s => s.ticker === 'AVGO');
       const pltr = appState.stocks.find(s => s.ticker === 'PLTR');
@@ -1983,7 +1989,6 @@
         `;
       }
 
-      // 渲染每一檔的直覺決策卡片
       const grid = document.getElementById('l4CardsGrid');
       grid.innerHTML = appState.stocks.map(s => {
         const scores = s.scores || { fundamentals: 80, valuation: 80, moat: 80, earnings: 80, technicals: 80, macro: 80 };
@@ -1992,11 +1997,9 @@
         );
         const dayUp = s.dayChangePct >= 0;
         const daySign = dayUp ? '+' : '';
-        const mktVal = s.shares * s.price;
         const pnl = s.shares > 0 ? (s.price - s.avgCost) * s.shares : 0;
         const pnlPct = (s.shares > 0 && s.avgCost > 0) ? ((s.price - s.avgCost) / s.avgCost) * 100 : 0;
 
-        // 計算價位溫度計位置（橫軸範圍從 stopLoss*0.97 到 sellTrigger*1.03）
         const rangeMin = Math.min(s.stopLoss, s.buyTrigger, s.price) * 0.975;
         const rangeMax = Math.max(s.sellTrigger, s.price) * 1.025;
         const span = rangeMax - rangeMin || 1;
@@ -2018,7 +2021,6 @@
 
         return `
           <div class="bg-[#121926] border border-[#1E293B] hover:border-slate-600 rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition">
-            <!-- 頂部：代號、評級、即時現價與迷你走勢 -->
             <div class="flex items-start justify-between gap-2">
               <div class="space-y-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -2037,7 +2039,6 @@
               </div>
             </div>
 
-            <!-- 中段：迷你走勢火花線 + GTC 價位溫度計 -->
             <div class="bg-[#0B0F17] border border-[#1E293B] rounded-xl p-3 space-y-2.5">
               <div class="flex items-center justify-between gap-3">
                 <div class="space-y-0.5 text-[11px] font-mono">
@@ -2051,23 +2052,19 @@
                 ${buildSparklineSvg(s.history30d, dayUp)}
               </div>
 
-              <!-- 視覺價位溫度計軌道 -->
               <div class="relative pt-1 pb-1">
                 <div class="w-full h-2 rounded-full bg-slate-800 relative overflow-hidden">
                   <div class="absolute top-0 bottom-0 bg-[#FF4D4F]/35" style="left: 0%; width: ${stopPos}%"></div>
                   <div class="absolute top-0 bottom-0 bg-[#00D084]/35" style="left: ${buyPos}%; width: ${Math.max(4, sellPos - buyPos)}%"></div>
                   <div class="absolute top-0 bottom-0 bg-amber-500/40" style="left: ${sellPos}%; right: 0%"></div>
                 </div>
-                <!-- 停損 / 買進 / 停利 刻度線 -->
                 <div class="absolute top-0.5 w-0.5 h-3 bg-[#FF4D4F]" style="left: ${stopPos}%"></div>
                 <div class="absolute top-0.5 w-0.5 h-3 bg-[#00D084]" style="left: ${buyPos}%"></div>
                 <div class="absolute top-0.5 w-0.5 h-3 bg-amber-400" style="left: ${sellPos}%"></div>
-                <!-- 現價發光圓點 -->
                 <div class="absolute top-0 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-blue-500 shadow-md shadow-blue-500/50 transition-all duration-300" style="left: ${pricePos}%" title="目前現價 $${s.price.toFixed(2)}"></div>
               </div>
             </div>
 
-            <!-- 持倉狀態條（若持有才顯示） -->
             ${s.shares > 0 ? `
               <div class="flex items-center justify-between text-xs font-mono bg-slate-900/70 border border-[#1E293B] rounded-xl px-3 py-2">
                 <span class="text-slate-300">持有 <strong class="text-white">${Number(s.shares.toFixed(2))}</strong> 股 (均價 $${s.avgCost.toFixed(1)})</span>
@@ -2077,10 +2074,8 @@
               </div>
             ` : ''}
 
-            <!-- AI 一句話行動結論 -->
             <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">${s.gtcInstruction}</p>
 
-            <!-- 底部操作列 -->
             <div class="flex items-center gap-2 pt-1">
               <button onclick="openAlertModal('${s.ticker}', 'CUSTOM_PLAN')" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer">
                 📋 查看下單指令
@@ -2090,7 +2085,6 @@
               </button>
             </div>
 
-            <!-- 可展開的深度診斷與手動同步現價區 -->
             ${isExpanded ? `
               <div class="pt-3 border-t border-[#1E293B] space-y-3 text-xs">
                 <div class="flex items-center justify-between gap-2 bg-[#0B0F17] border border-[#1E293B] rounded-xl p-2.5">
@@ -2130,12 +2124,11 @@
     // =========================================================================
     function checkPriceAlerts(stock) {
       const now = Date.now();
-      const cooldown = 5 * 60 * 1000; // 同檔股票 5 分鐘內不重複轟炸
+      const cooldown = 5 * 60 * 1000;
       if (appState.lastAlertTimestamp[stock.ticker] && (now - appState.lastAlertTimestamp[stock.ticker]) < cooldown) {
         return;
       }
 
-      // 條件 A：持有部位且價格達到賣出/減碼目標
       if (stock.shares > 0 && stock.price >= stock.sellTrigger) {
         appState.lastAlertTimestamp[stock.ticker] = now;
         saveState();
@@ -2143,7 +2136,6 @@
         return;
       }
 
-      // 條件 B：持有部位且跌破防守停損線
       if (stock.shares > 0 && stock.price <= stock.stopLoss) {
         appState.lastAlertTimestamp[stock.ticker] = now;
         saveState();
@@ -2151,7 +2143,6 @@
         return;
       }
 
-      // 條件 C：價格回落至 GTC 黃金買進區
       if (stock.price <= stock.buyTrigger) {
         appState.lastAlertTimestamp[stock.ticker] = now;
         saveState();
@@ -2181,7 +2172,6 @@
         price: Number(execPrice.toFixed(2))
       };
 
-      // 更新彈窗視覺樣式
       const badgeEl = document.getElementById('alertBadgeType');
       const titleEl = document.getElementById('alertModalTitle');
 
@@ -2276,7 +2266,6 @@
       const totalAmount = shares * price;
 
       if (side === 'BUY') {
-        // 嚴格執行 100% 現金無槓桿上限
         if (totalAmount > appState.cash + 0.01) {
           showToast(`🚫 違反 100% 現金無槓桿規則！買進需 ${fmtUSD(totalAmount)}，但真實可用現金僅 ${fmtUSD(appState.cash)}。請先賣出部分 MU 釋出資金。`, 'error');
           return false;
@@ -2290,7 +2279,6 @@
         const autoTp = (price * (1 + (stock.takeProfitAfterBuyPct || 6) / 100)).toFixed(2);
         note = note || `建倉買進；請補掛 90天 GTC 停利賣單 $${autoTp}`;
       } else {
-        // SELL
         if (shares > stock.shares + 0.0001) {
           showToast(`🚫 賣出股數 (${shares}) 超過目前持有股數 (${stock.shares})。`, 'error');
           return false;
@@ -2306,7 +2294,6 @@
         note = note || `減碼/停利賣出（已實現損益：${pnlStr}）`;
       }
 
-      // 記錄交易日誌
       const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
       appState.tradeHistory.unshift({
         time: `12/12 ${nowStr}`,
@@ -2432,7 +2419,7 @@
     }
 
     // =========================================================================
-    // 6. 股票選擇、新增/刪除觀察股、即時盤中模擬與手動改價
+    // 6. 股票選擇、新增/刪除觀察股與手動改價
     // =========================================================================
     function selectStock(ticker) {
       appState.selectedTicker = ticker;
@@ -2516,7 +2503,6 @@
       appState.selectedTicker = ticker;
       saveState();
       renderAll();
-      // 若 Finnhub WebSocket 已開啟，立即拉取新股真實報價並訂閱
       const newlyAdded = appState.stocks.find(s => s.ticker === ticker);
       if (newlyAdded) {
         fetchFinnhubQuote(newlyAdded).then(() => renderAll());
@@ -2612,7 +2598,6 @@
       }
       document.getElementById('battleNetWorthPill').textContent = `淨值 ${fmtUSD(m.netWorth)} | 現金 ${fmtUSD(appState.cash)}`;
 
-      // 渲染 90 天 GTC 掛單體檢清單
       const auditList = document.getElementById('battleGtcAuditList');
       auditList.innerHTML = appState.stocks.map(s => {
         let statusTag = '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">區間等待</span>';
@@ -2637,14 +2622,13 @@
               </div>
               <div class="text-[11px] text-slate-400">${s.gtcInstruction}</div>
             </div>
-            <button onclick="closeBattleReportModal(); openAlertModal('${s.ticker}', 'CUSTOM_PLAN')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-[11px] font-medium cursor-pointer">
+            <button onclick="closeBattleReportModal(); openAlertModal('${s.ticker}', 'CUSTOM_PLAN')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-[11px] font-medium cursor-pointer">
               執行單 →
             </button>
           </div>
         `;
       }).join('');
 
-      // 渲染 Finnhub 真實個股新聞
       if (newsStatusEl) newsStatusEl.textContent = `${latestFetchedNews.length} 則最新消息`;
       if (latestFetchedNews.length === 0) {
         newsFeedEl.innerHTML = `<div class="text-slate-500 py-3 text-center">目前無近期新聞回傳，或可點擊「複製最新戰況給 AI」由 AI 顧問進行全網財經新聞與財報深度檢索。</div>`;
@@ -2683,7 +2667,6 @@
         (newsLines ? `【Finnhub 最新焦點新聞】\n${newsLines}\n\n` : '') +
         `請幫我重新評估：\n1. 手上持倉與名單有沒有需要新增或捨棄的個股（維持 2-6 檔）？\n2. 最新的 90 天 GTC 買進／停利／停損掛單指令該如何調整？\n3. 並同步更新到我的美股 AI 戰情室網站。`;
 
-      // 使用 execCommand 相容 iFrame 剪貼簿複製
       const textarea = document.createElement('textarea');
       textarea.value = promptText;
       textarea.style.position = 'fixed';
@@ -2735,8 +2718,9 @@
       document.getElementById('toastBanner').classList.add('hidden');
     }
 
-    // 初始化啟動（立即啟動 Finnhub 真實報價與 WebSocket 串流）
+    // 初始化啟動
     window.addEventListener('DOMContentLoaded', () => {
+      applyIosSafeAreaFix();
       renderAll();
       prefillOrderPrice();
       switchLayout(appState.activeLayout || 1);
